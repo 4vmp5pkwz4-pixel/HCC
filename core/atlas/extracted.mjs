@@ -5,7 +5,7 @@
    exists to prevent; scripts/ci.mjs regenerates it and the build fails if it differs.
 
    declarations: 2553   ·   exported names: 2695
-   extracted physics, sha256 f20f5d91bef704960f3759049d23f9ae7047a47056e10b350aa9f920e557dbfc */
+   extracted physics, sha256 b9f8e7b4bbc1ce0e30d8f5f9a8ac14a2ea032ed4425c1d04cfd0a1e0e5d618cc */
 
 const HCC_VERSION='4.443.0';
 
@@ -1270,7 +1270,7 @@ const LAB_DECLARATIONS=Object.freeze([
           ja:'閉じた宇宙の空 · 内側から見た三次元球面'},
    purpose:'Puts the observer inside a round three-sphere instead of drawing it from outside: every pixel’s line of sight is a great circle through the observer, and its first entry into each geodesic ball is found in closed form, so the picture is exact for each pixel and each eye. Shows what the geometry alone implies — apparent size sin α = sin r / sin χ that shrinks to the equator and grows beyond it, the antipode filling the whole sky, one’s own starting place seen from behind after a full circuit — and computes how far round its own sphere a closed Friedmann universe with our parameters can actually see — and, run on a cosmic clock, an expanding closed universe (the exact dust cycloid, or Λ integrated): each pixel’s light left at its own conformal moment, so a body is entered where ρ cos(t − t₀) = cos(R/x(η − t)) and seen as a black body at T/(1 + z), the bodies looming larger the earlier, the fireball behind them all, blueshift in a collapse',
    predictionTarget:'a ball of radius r at distance χ is entered by the ray at t₀ − arccos(cos r/ρ) and seen under sin α = sin r / sin χ; a ball around the observer is met again at 2π − r; the frame stays orthonormal under transport; for Ω_m = 0.315, h = 0.674, |Ω_K| = 0.001 the horizon is 0.1006 rad, 3.2 % of the way to the antipode, and the antipode would be visible only for |Ω_K| ≳ 0.63; in the expanding models the entry agrees with marching, 1 + z = x(η)/x(η − t), and light sent today in a barely closed universe with our numbers ever gets only 0.036 rad further'},
-  {id:'dsrule', category:'cosmo', domain:'cosmo', cluster:'dynamics', predictionClass:'exact',
+  {id:'dsrule', category:'cosmo', domain:'astro', cluster:'dynamics', predictionClass:'exact',
    title:{en:'The distance-sum rule · curvature from three distances, exactly — APEX-2026-12-08-03 reproduced with rational certificates',
           ru:'Правило суммы расстояний · кривизна по трём расстояниям, точно — APEX-2026-12-08-03 воспроизведено с рациональными сертификатами',
           de:'Die Abstandssummenregel · Krümmung aus drei Abständen, exakt — APEX-2026-12-08-03 mit rationalen Zertifikaten nachgerechnet',
