@@ -5,11 +5,11 @@
    exists to prevent; scripts/ci.mjs regenerates it and the build fails if it differs.
 
    declarations: 2553   ·   exported names: 2695
-   extracted physics, sha256 2c5728ae4b6db8eebd0bed559e7edc91ad0e7b826fd20920781e344964100d5f */
+   extracted physics, sha256 f20f5d91bef704960f3759049d23f9ae7047a47056e10b350aa9f920e557dbfc */
 
-const HCC_VERSION='4.440.0';
+const HCC_VERSION='4.443.0';
 
-const HCC_BUILD='suite-2026.11.25.160';
+const HCC_BUILD='suite-2026.12.10.162';
 
 const HCC_S3C=Object.freeze({
   c:299792458.0, G:6.67430e-11, kB:1.380649e-23, hbar:1.054571817e-34,
@@ -8094,7 +8094,7 @@ const DISCOVERIES=Object.freeze([
    numbers:{overlapAfterPx2:0, laboratoriesMeasured:4}},
   {id:'dsrule443', kind:'confirms', domain:'cosmo', v:'4.443.0', labs:['dsrule'], verifier:'docs/verify-the-distance-sum-rule.mjs',
    en:'The newest APEX result reproduced: three distances fix the curvature exactly, and with uncertain distances the curvature interval can bottom out inside the box', ru:'Воспроизведён новейший результат APEX: три расстояния точно задают кривизну, а при неточных расстояниях минимум интервала кривизны может лежать внутри ящика', de:'Das neueste APEX-Ergebnis nachgerechnet: drei Abstände legen die Krümmung exakt fest, und bei unsicheren Abständen kann das Minimum im Inneren des Kastens liegen',
-   claim:'APEX-2026-12-08-03 (FBS3R research archive, revision 3 of 9 December 2026; Preece & Batenin, AI-assisted working manuscript, peer review pending) reproduced in exact BigInt rational arithmetic: the branch equivalence (S ± (A − B) ≥ 0 together with the squared polynomial), the closed form κ = ((S − A − B)²/(4AB) − 1)/S, the sharp one-leg interval with its interior minimum at max(L, min(U, |S − B|)), the clipped-corner joint interval with the floor −1/S and its rational witness, and the uniform gap δ²/(4S u_A u_B) — every example of the manuscript to the last digit, and the joint theorem against a dense search over random boxes. The rational Lean statements the manuscript cites (branch inverse, total monotonicity, the one-leg clamp, floor, attainability, gap, below-line minimum) are listed with their status; the full joint theorem is analytic, its Lean formalization pending. No observational curvature constraint is claimed.',
+   claim:'APEX-2026-12-08-03 (FBS3R research archive, revision 3 of 9 December 2026; Preece & Batenin, AI-assisted working manuscript, peer review pending) reproduced in exact BigInt rational arithmetic: the branch equivalence (S ± (A − B) ≥ 0 together with the squared polynomial), the closed form κ = ((S − A − B)²/(4AB) − 1)/S, the sharp one-leg interval with its interior minimum at max(L, min(U, |S − B|)), the clipped-corner joint interval with the floor −1/S and its rational witness, and the uniform gap δ²/(4S u_A u_B) — every example of the manuscript to the last digit, and the joint theorem against a dense search over random boxes. The Lean statements the manuscript cites were rebuilt independently on its pinned Lean 4.36.0 / Mathlib fc4f59e: six rebuild with the standard axioms only (branch inverse, total monotonicity, the one-leg turning identities and clamp, the floor); the three of the joint-interval ladder (attainability, gap, below-line minimum) do not rebuild as archived — the JointBox file fails to parse at line 22 — and are checked numerically only. The full joint theorem is analytic, its Lean formalization pending. No observational curvature constraint is claimed.',
    numbers:{jointMin:-0.25, jointMax:-0.21875, gapMin:-0.2222222222, oneLegMin:-0.25}},
 
   {id:'ladmeas440', kind:'found', domain:'sphere', v:'4.440.0', labs:['ladmeas','aesphere'], verifier:'docs/verify-the-ladders-own-measures.mjs',
