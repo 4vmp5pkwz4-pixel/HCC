@@ -5,11 +5,11 @@
    exists to prevent; scripts/ci.mjs regenerates it and the build fails if it differs.
 
    declarations: 2553   ·   exported names: 2695
-   extracted physics, sha256 b9f8e7b4bbc1ce0e30d8f5f9a8ac14a2ea032ed4425c1d04cfd0a1e0e5d618cc */
+   extracted physics, sha256 9326117b69902b31902d930d0969ea7c0904bd536e31f43b96bcdb3b0d6e5434 */
 
-const HCC_VERSION='4.443.0';
+const HCC_VERSION='4.444.0';
 
-const HCC_BUILD='suite-2026.12.10.162';
+const HCC_BUILD='suite-2026.12.10.163';
 
 const HCC_S3C=Object.freeze({
   c:299792458.0, G:6.67430e-11, kB:1.380649e-23, hbar:1.054571817e-34,
@@ -8092,6 +8092,11 @@ const DISCOVERIES=Object.freeze([
    en:'On a desktop the dock covered the caption', ru:'На компьютере док закрывал подпись', de:'Am Desktop verdeckte das Dock die Bildunterschrift',
    claim:'The laboratory dock of v4.422 stands in a strip reserved above the laboratory bar, centred; on a desktop the central caption is centred above the same bar, and the dock covered most of the caption’s last line in every laboratory that has a dock. The caption now rises by the dock’s own height while the dock is up; the scene does not move, and the overlap measured at 1440 × 900 in four laboratories is 0.',
    numbers:{overlapAfterPx2:0, laboratoriesMeasured:4}},
+  {id:'apexreview444', kind:'confirms', domain:'sphere', v:'4.444.0', labs:['s3gamma','pxp'], verifier:'docs/verify-the-apex-review.mjs',
+   en:'The spectrum as a certificate of topology, and the golden moments sharpened for every order — two Lean-checked results of the APEX review carried into the laboratories', ru:'Спектр как сертификат топологии и золотые моменты, уточнённые для каждого порядка, — два проверенных в Lean результата обзора APEX перенесены в лаборатории', de:'Das Spektrum als Zertifikat der Topologie und die goldenen Momente für jede Ordnung geschärft — zwei Lean-geprüfte Ergebnisse der APEX-Übersicht in den Laboren',
+   claim:'From the APEX review (Preece & Batenin, revision 2 of 9 December 2026, FBS3R research archive; Lean-checked there with standard-axiom audits, peer review pending). Lens spaces: the multiplicity formula m_k(p,q) = #{(i,j) ∈ [0,k]² : p | (k − i − j) + q(j − i)} agrees with the atlas’s own independent formula on every case tried; its Molien form holds; the windows of multiplicities that tell every L(p,q) apart are 3 for p ≤ 12, 8 for p ≤ 20 and 10 for p ≤ 30, witnessed by L(11,2)/L(11,3), L(20,3)/L(20,9), L(28,3)/L(28,13); and L(4m,3), L(4m,2m−1) agree exactly until k = 2⌊p/6⌋ + 2 — recomputed here for every p up to 120. PXP: the page’s numerators P_2…P_6 have degree exactly 3m − 2, residue (2m)! z^{2m−1} modulo 1 − z − z², and top coefficients (−1)^{m−1}c_m with c_m read from the closed exponential generating function. The history of updates now opens the laboratories each release brought.',
+   numbers:{window12:3, window20:8, window30:10, c6:546492}},
+
   {id:'dsrule443', kind:'confirms', domain:'cosmo', v:'4.443.0', labs:['dsrule'], verifier:'docs/verify-the-distance-sum-rule.mjs',
    en:'The newest APEX result reproduced: three distances fix the curvature exactly, and with uncertain distances the curvature interval can bottom out inside the box', ru:'Воспроизведён новейший результат APEX: три расстояния точно задают кривизну, а при неточных расстояниях минимум интервала кривизны может лежать внутри ящика', de:'Das neueste APEX-Ergebnis nachgerechnet: drei Abstände legen die Krümmung exakt fest, und bei unsicheren Abständen kann das Minimum im Inneren des Kastens liegen',
    claim:'APEX-2026-12-08-03 (FBS3R research archive, revision 3 of 9 December 2026; Preece & Batenin, AI-assisted working manuscript, peer review pending) reproduced in exact BigInt rational arithmetic: the branch equivalence (S ± (A − B) ≥ 0 together with the squared polynomial), the closed form κ = ((S − A − B)²/(4AB) − 1)/S, the sharp one-leg interval with its interior minimum at max(L, min(U, |S − B|)), the clipped-corner joint interval with the floor −1/S and its rational witness, and the uniform gap δ²/(4S u_A u_B) — every example of the manuscript to the last digit, and the joint theorem against a dense search over random boxes. The Lean statements the manuscript cites were rebuilt independently on its pinned Lean 4.36.0 / Mathlib fc4f59e: six rebuild with the standard axioms only (branch inverse, total monotonicity, the one-leg turning identities and clamp, the floor); the three of the joint-interval ladder (attainability, gap, below-line minimum) do not rebuild as archived — the JointBox file fails to parse at line 22 — and are checked numerically only. The full joint theorem is analytic, its Lean formalization pending. No observational curvature constraint is claimed.',
