@@ -14,7 +14,8 @@ import fs from 'node:fs'; import path from 'node:path'; import { execFileSync } 
 const ROOT = path.join(path.dirname(new URL(import.meta.url).pathname), '..');
 const J = path.join(ROOT, 'data/release-history.json'), CUR = path.join(ROOT, 'data/release-current.json'), HTML = path.join(ROOT, 'index.html');
 const REPO = '4vmp5pkwz4-pixel/HCC';
-const versionOf = t => { const m = String(t).match(/^\s*v?(\d+\.\d+(?:\.\d+)?)/); return m ? m[1] : null; };
+/* the version a title names: at its start ("v4.440 — …", "4.352.1: …") or in parentheses ("… (v4.330.0)") */
+const versionOf = t => { const m = String(t).match(/^\s*v?(\d+\.\d+(?:\.\d+)?)\b/) || String(t).match(/\(v(\d+\.\d+(?:\.\d+)?)\)/); return m ? m[1] : null; };
 
 if (process.argv.includes('--fetch')) {
   const out = execFileSync('gh', ['api', '-X', 'GET', `repos/${REPO}/pulls?state=all&per_page=100&sort=created&direction=asc`, '--paginate',
@@ -31,6 +32,9 @@ if (process.argv.includes('--fetch')) {
 }
 
 const H = JSON.parse(fs.readFileSync(J, 'utf8')), C = JSON.parse(fs.readFileSync(CUR, 'utf8'));
+/* the version is re-read from the title every time, so a better reading applies without a new fetch */
+for (const e of H.merged) e.v = versionOf(e.title); for (const e of H.open) e.v = versionOf(e.title);
+if (!process.argv.includes('--check')) fs.writeFileSync(J, JSON.stringify(H, null, 1) + '\n');
 /* compact for the page: [number, merged ISO date (day), title, version|null]; open: [number, created day, title, draft] */
 const FEED = fs.existsSync(path.join(ROOT, 'data/research-feed.json')) ? JSON.parse(fs.readFileSync(path.join(ROOT, 'data/research-feed.json'), 'utf8')) : null;
 const D = { repo: H.repository, fetched: H.fetched_at.slice(0, 10), current: C,
