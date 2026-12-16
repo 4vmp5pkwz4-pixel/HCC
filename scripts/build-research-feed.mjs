@@ -27,6 +27,20 @@ const items = apex.map(e => {
     verification: e.verification || null, scope: e.verification_scope || null, novelty: e.novelty || null, publication: e.publication_status || null,
     link: url(pdf && fs.existsSync(path.join(DIR, pdf)) ? pdf : p) };
 }).sort((x, y) => (y.date || '').localeCompare(x.date || '') || x.id.localeCompare(y.id));
+/* manuscripts already in the archive but newer than its catalogue: listed with that fact as their only label (v4.446) —
+   the archive has not assigned them a status, so none is invented here */
+const known = JSON.stringify(cat.entries);
+const MS = path.join(DIR, 'APEX/Manuscripts');
+const fresh = fs.existsSync(MS) ? fs.readdirSync(MS).filter(d => fs.statSync(path.join(MS, d)).isDirectory() && !known.includes('APEX/Manuscripts/' + d)).flatMap(d => {
+  const rel = 'APEX/Manuscripts/' + d, tex = fs.readdirSync(path.join(MS, d)).filter(f => /\.tex$/.test(f) && !/_preprint\.tex$/.test(f)).sort();
+  if (!tex.length) return [];
+  const texPath = rel + '/' + tex[0], pdf = texPath.replace(/\.tex$/, '.pdf'), date = dateOf(d);
+  if (!date || (cat.as_of && date < cat.as_of)) return [];
+  return [{ id: 'apex:uncatalogued:' + d, date, title: texTitle(texPath) || d, kind: 'uncatalogued_manuscript', version: null,
+    verification: 'NOT_YET_IN_ARCHIVE_CATALOGUE', scope: `In the archive after its catalogue of ${cat.as_of}; the archive has not yet assigned it a status`, novelty: null, publication: null,
+    link: url(fs.existsSync(path.join(DIR, pdf)) ? pdf : texPath) }];
+}) : [];
+items.unshift(...fresh); items.sort((x, y) => (y.date || '').localeCompare(x.date || '') || x.id.localeCompare(y.id));
 const doc = { schema: 'hcc.research-feed/1', archive: 'https://github.com/FBS3R/FBS3R-Research-Archive', commit, catalogue_as_of: cat.as_of,
   authorship: 'Andrei Preece and Boris Batenin — AI-assisted working manuscripts; independent peer review pending (the archive\'s own statement)',
   counts: cat.counts, items };
