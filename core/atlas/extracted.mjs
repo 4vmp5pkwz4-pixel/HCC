@@ -5,7 +5,7 @@
    exists to prevent; scripts/ci.mjs regenerates it and the build fails if it differs.
 
    declarations: 2555   ·   exported names: 2697
-   extracted physics, sha256 3d8f7d6d9eb0776c0f2c294d29cca563d3e5f7e7f2821932bf2abcc14da9327f */
+   extracted physics, sha256 3299b30b6240fa5aafd97068f9412a14808e2de6cafeb6dca245fc3cbbc2b7c2 */
 
 const HCC_VERSION='4.446.0';
 
@@ -1655,7 +1655,10 @@ const labDeclIn=(field,value)=>LAB_DECLARATIONS.filter(d=>d[field]===value).map(
 const labDeclIds=()=>LAB_DECLARATIONS.map(d=>d.id);
 
 const PREMIUM_VIEW_DOMAINS={
-  geometry:new Set(['sec','hopf','eig','lab','ring','nul','rel','lens','topo','dfx','wil','mimg','taub','leech','scales']),
+  /* the geometry row folds the declarations as well (v4.446): the sounds of S³ was the first declared laboratory
+     to name the geometry domain, and without the spread it would have landed in no visual domain at all */
+  geometry:new Set(['sec','hopf','eig','lab','ring','nul','rel','lens','topo','dfx','wil','mimg','taub','leech','scales',
+    ...labDeclIn('domain','geometry')]),
   dynamics:new Set(['civplock','civpcut','civpidx','civpa4','civpsel','civpcar','civpclo','emb','nexus','hol','act','syd','drd','sel','grav','chaos','kdv','cp','kam','psp','noe','cau','cusp','poin','qcrys','gate','cps']),
   /* ── AND THE FOLD REACHES HERE TOO ────────────────────────────────────────
      The astro row already spread labDeclIn and this one did not, so the first declared
@@ -14199,6 +14202,9 @@ const NEXUS_RELATIONS=[
   ['dsrule','everys3','limit','the curvature three distances allow, beside the S³ it would be','The distance-sum rule fixes κ from three distances on one line of sight; when κ < 0 that is a round three-sphere of radius (c/H₀)/√(−κ), the space the S³ laboratories draw. Exact algebra here, conditional geometry there: neither is an observational curvature constraint.','model-contrast'],
   ['s3spec','everys3','exact','the notes of the space the S³ laboratories draw','Every S³ laboratory draws the same round three-sphere; these are the only notes it can sound — the scalar k(k+2) with (k+1)² states, the spinor ±(n + 3/2), the photon n + 1 — proved in Lean, with how they split when the sphere is squashed along its Hopf fibres and how many of them fit under a grain.','theorem'],
   ['kasner','cosmo','limit','where the smooth expansion history ends','The cosmology laboratory runs a smooth Friedmann history; run it back toward a generic singularity and, in the BKL picture, each patch of space turns into a Kasner universe that bounces from one exponent triple to the next — the algebra proved, the picture itself open.','hypothesis-boundary'],
+  ['s3spec','atom','exact','the same count twice: the scalar level k and Fock\'s hydrogen level n = k + 1','The scalar notes of the unit S³ come in levels k(k+2) with (k+1)² states; Fock read the hydrogen atom on the same sphere, and level n = k + 1 holds n² states — the count the atom laboratory makes by summing 2ℓ + 1 over ℓ < n.','theorem'],
+  ['s3spec','eig','exact','the eigenmodes, sounded in full','The eigenmode laboratory draws the harmonics of S³, ℓ(ℓ+2)/R² on (ℓ+1)² functions; here they are the scalar notes, with the spinor ±(n + 3/2) and the photon n + 1 beside them, all proved in Lean, and counted by Weyl\'s law as λ^{3/2}/3 on the unit sphere.','theorem'],
+  ['kasner','chaos','contrast','a chaotic map whose exponent is known exactly','The chaos laboratory has to measure its largest Lyapunov exponent; the era map of a Kasner universe is the Gauss map x → {1/x}, chaotic and mixing, and its exponent is known in closed form, π²/(6 ln 2) ≈ 2.3731 (Lévy).','theorem'],
   ['ladmeas','aesphere','representation','the golden spiral, measured against a proved optimum','The sphere’s AI records start every search from the golden-angle spiral; here that spiral is measured against the optimum that family 090 of the AI catalogue now proves — its logarithmic energy stays ≈ 0.011 per point above C_BHS = 2 ln 2 + ½ ln ⅔ + 3 ln(√π/Γ(⅓)), and its local lattice goes square on the rings where the nearest Fibonacci differences change, which is where a descent has the most to gain.','theorem-context'],
   ['flagmotor','pxp','analogy','one 2 × 2 transfer matrix, two rings','The switch’s equilibrium is a trace of a 2 × 2 transfer matrix to the 34th power — one CW or CCW protomer and its neighbour; the Fibonacci cube counts the blockaded states of a Rydberg ring as a trace of [[1, 1], [1, 0]] to the N-th — the Lucas numbers. One method, two rings: here a coupling of 6 k_BT between neighbours becomes a Hill coefficient of 10.3, there a constraint becomes the golden ratio.','structural-analogy'],
   ['diamond','fibreach','exact','one Lean development, two results','The sharp envelope there and the activation bound here are kernel-checked in the same Lean development of Preece & Batenin (21 November 2026) — the finite-matrix GKSL equation with Hermitian controls and lowering jumps there, the finite diagonal-channel exponential here — each within its stated scope; neither proof covers a parser, a calibration or a time-dependent device.','machine-checked'],
