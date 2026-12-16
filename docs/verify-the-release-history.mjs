@@ -27,23 +27,23 @@ const ver = (src.match(/const HCC_VERSION='([^']+)'/) || [])[1];
 { const nums = H.merged.map(e => e.n), uniq = new Set(nums).size === nums.length, ordered = H.merged.every((e, i) => !i || H.merged[i - 1].at <= e.at);
   const openN = new Set(H.open.map(e => e.n)), disjoint = nums.every(n => !openN.has(n));
   const vOk = H.merged.every(e => (e.v === null) === !(/^\s*v?\d+\.\d+/.test(e.title) || /\(v\d+\.\d+/.test(e.title)));
-  const review = H.open.find(e => e.n === C.in_review.pr);
+  const review = C.in_review ? H.open.find(e => e.n === C.in_review.pr) : true;
   check(uniq && ordered && disjoint && vOk && review && /^https:\/\/github\.com\//.test(H.repository) && H.counts.merged === H.merged.length,
     'the record is the repository’s own: every pull request merged into main once, in merge order, its version read from its title; nothing open is listed as merged; the release in review is listed as open',
-    `${H.merged.length} merged (${H.merged.filter(e => e.v).length} with a version) from ${H.merged[0].at.slice(0, 10)} · ${H.open.length} open · #${C.in_review.pr} open, draft ${review && review.draft} · read ${H.fetched_at.slice(0, 10)}`); }
+    `${H.merged.length} merged (${H.merged.filter(e => e.v).length} with a version) from ${H.merged[0].at.slice(0, 10)} · ${H.open.length} open · ${C.in_review ? '#' + C.in_review.pr + ' open' : 'nothing held in review'} · read ${H.fetched_at.slice(0, 10)}`); }
 
 /* 3 */
 { const ledgerV = [...new Set([...src.matchAll(/\{id:'[a-z0-9]+', kind:'(?:found|confirms|revises|tested)', domain:'[a-z]+', v:'(\d+\.\d+)\.\d+'/g)].map(m => m[1]))];
-  const have = new Set(H.merged.filter(e => e.v).map(e => e.v.split('.').slice(0, 2).join('.'))), current = C.version.split('.').slice(0, 2).join('.');
-  const missing = ledgerV.filter(v => v !== current && !have.has(v));
+  const have = new Set(H.merged.flatMap(e => [...e.title.matchAll(/v(\d+\.\d+)/g)].map(m => m[1]))), current = C.version.split('.').slice(0, 2).join('.'), inBuild = new Set((C.versions || []).concat(current));
+  const missing = ledgerV.filter(v => !inBuild.has(v) && !have.has(v));
   check(missing.length === 0 && ledgerV.length > 20, 'every release the discoveries ledger records on this branch appears in the history — no finding without the update that brought it',
     `${ledgerV.length} ledger versions · missing ${missing.length ? missing.join(', ') : 'none'}`); }
 
 /* 4 */
 { const langs = ['en', 'ru', 'de', 'ja'], full = o => langs.every(l => typeof o[l] === 'string' && o[l].length > 10);
-  check(C.version === ver && full(C.title) && C.highlights.length >= 3 && C.highlights.every(full) && full(C.in_review) && /^\d{4}-\d{2}-\d{2}$/.test(C.date),
+  check(C.version === ver && full(C.title) && C.highlights.length >= 3 && C.highlights.every(full) && (!C.in_review || full(C.in_review)) && /^\d{4}-\d{2}-\d{2}$/.test(C.date),
     'the release being built is this page’s version, titled and described in English, Russian, German and Japanese, and it names what is in review and not part of it',
-    `v${C.version} (page v${ver}) · ${C.highlights.length} highlights · in review v${C.in_review.versions} #${C.in_review.pr}`); }
+    `v${C.version} (page v${ver}) · ${C.highlights.length} highlights · ${C.in_review ? 'in review v' + C.in_review.versions + ' #' + C.in_review.pr : 'nothing held in review'}`); }
 
 /* 5 */
 { const statuses = new Set(F.items.map(i => i.verification)), pinned = F.items.every(i => i.link.includes('/blob/' + F.commit + '/'));
