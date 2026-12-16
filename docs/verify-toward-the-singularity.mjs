@@ -112,6 +112,19 @@ const randQ = (lo, hi) => { const d = 1 + Math.floor(rnd() * 997); return Q(Math
   check(Math.abs(s - 1) < 1e-6 && z.every(v => v < 4) && Math.abs(K.kasGaussKuzmin(1) - Math.log2(4 / 3)) < 1e-15, 'the Gauss–Kuzmin law log₂(1 + 1/(k(k+2))) sums to 1 (telescoping) and the page’s typical seeds follow it: shares of 1, 2, 3, 4 within 4σ over 60 000 digits',
     `Σ = ${s.toFixed(7)} · shares ${[1, 2, 3, 4].map(k => share(k).toFixed(4)).join(', ')} vs ${[1, 2, 3, 4].map(k => K.kasGaussKuzmin(k).toFixed(4)).join(', ')} · z ≤ ${Math.max(...z).toFixed(2)}`); void tail; }
 
+/* 6b — the relation to the chaos laboratory: the era map is the Gauss map, whose Lyapunov exponent has a closed form */
+{ /* ∫₀¹ 2 ln(1/x) dx/((1+x) ln 2) with x = e^{−u}: ∫₀^∞ 2u e^{−u}/(1 + e^{−u}) du / ln 2, Simpson on [0, 60] */
+  const f = u => 2 * u * Math.exp(-u) / (1 + Math.exp(-u)) / Math.LN2, h = 1e-3, M = 60000; let I = f(0) + f(M * h);
+  for (let i = 1; i < M; i++) I += (i % 2 ? 4 : 2) * f(i * h); I *= h / 3;
+  const closed = Math.PI ** 2 / (6 * Math.LN2);
+  /* a long orbit of x → {1/x}: rounding shadows a true orbit, and the time average of 2 ln(1/x) is the exponent */
+  let x = Math.SQRT2 - 1, sum = 0, n = 0, s = 12345;
+  for (let i = 0; i < 2e6; i++) { if (!(x > 1e-300)) { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; x = (s + 0.5) / 4294967296; } sum += -2 * Math.log(x); n++; const y = 1 / x; x = y - Math.floor(y); }
+  const orbit = sum / n; cases += n;
+  const rel = /\['kasner','chaos','contrast','[^']*','[^']*π²\/\(6 ln 2\)/.test(src);
+  check(Math.abs(I - closed) < 1e-9 && Math.abs(orbit - closed) < 0.02 && rel, 'the era map is the Gauss map x → {1/x}, and its Lyapunov exponent is π²/(6 ln 2) ≈ 2.3731 (Lévy): the invariant-measure integral equals the closed form, a two-million-step orbit averages to it, and the atlas relates the laboratory to the chaos laboratory by exactly this',
+    `∫ = ${I.toFixed(10)} · π²/(6 ln 2) = ${closed.toFixed(10)} · orbit ${orbit.toFixed(4)} · relation ${rel}`); }
+
 /* 7 */
 { const R = JSON.parse(rd('docs/apex/APEX-S3-spectra-and-Kasner-sources.json'));
   const need = ['kasnerU_on_circle', 'kasnerU_order', 'kasner_surj', 'kasner_bounds', 'bounce_on_circle', 'bounce_eq_shift'].map(n => 'APEX.Cosmology.Kasner.' + n);

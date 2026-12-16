@@ -53,7 +53,10 @@ const P = new Function(blk('/* ═══ DSR-MATH-BEGIN', '/* ═══ DSR-MATH
 
 /* 4 */
 { const h = src.slice(src.indexOf('/* ══ THE HISTORY OF UPDATES, ON ENTRY'), src.indexOf('globalThis.HCC_HISTORY=Object.freeze('));
-  const ok = /function hccHistLabs\(v\)/.test(h) && /HCC_FEED_LABS=Object\.freeze\(\{'APEX-2026-12-08-03':\['dsrule'\], 'apex:review-2026-12-05':\['pxp','s3gamma'\]\}\)/.test(h)
+  /* the map may grow as later research records gain laboratories (v4.446); the two this review wired must stay as they were */
+  const fm = h.match(/HCC_FEED_LABS=Object\.freeze\((\{[^}]*\})\)/); let FL = null; try { FL = fm && Function('return ' + fm[1])(); } catch { FL = null; }
+  const ok = /function hccHistLabs\(v\)/.test(h) && !!FL && (FL['APEX-2026-12-08-03'] || []).join() === 'dsrule' && (FL['apex:review-2026-12-05'] || []).join() === 'pxp,s3gamma'
+    && Object.values(FL).every(a => Array.isArray(a) && a.length && a.every(l => src.includes(`{id:'${l}', category:'`)))
     && /data-hhlab/.test(h) && /hccGo\(\{worldId:'s3',labId:l\}\)/.test(h) && /hccHistLabBtns\(hccHistLabs\(v\)\)/.test(h) && /hccHistLabBtns\(HCC_FEED_LABS\[id\]\)/.test(h);
   check(ok, 'the history of updates is a door: every release opens the laboratories its ledger entries name, and each research record opens the laboratory that reproduces it', `wired ${ok}`); }
 
