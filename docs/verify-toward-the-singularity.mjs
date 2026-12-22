@@ -125,7 +125,17 @@ const randQ = (lo, hi) => { const d = 1 + Math.floor(rnd() * 997); return Q(Math
   check(Math.abs(I - closed) < 1e-9 && Math.abs(orbit - closed) < 0.02 && rel, 'the era map is the Gauss map x → {1/x}, and its Lyapunov exponent is π²/(6 ln 2) ≈ 2.3731 (Lévy): the invariant-measure integral equals the closed form, a two-million-step orbit averages to it, and the atlas relates the laboratory to the chaos laboratory by exactly this',
     `∫ = ${I.toFixed(10)} · π²/(6 ln 2) = ${closed.toFixed(10)} · orbit ${orbit.toFixed(4)} · relation ${rel}`); }
 
-/* 7 */
+/* 7 — which way the sides go (v4.448): toward the singularity τ falls, and a side is τ^{pᵢ}; p₁ < 0 < p₂ ≤ p₃, so ONE side is drawn out and TWO are crushed.
+   The captions and the index had it the other way round; every sentence that says it is read here, in four languages */
+{ let one = 0, n = 0; for (let k = 0; k < 4000; k++) { const u = 1 + 40 * ((k * 0.6180339887498949) % 1), p = K.kasP(u), side = t => p.map(x => t ** x), a = side(0.5), b = side(0.25), grow = p.map((_, i) => b[i] > a[i]); n++; cases++;
+    if (p[0] < 0 && p[1] > 0 && p[2] >= p[1] - 1e-12 && grow.filter(Boolean).length === 1 && grow[0]) one++; }
+  const all = src + fs.readdirSync(path.join(ROOT, 'data/i18n/ja')).filter(f => /toward-the-singularity|captions/.test(f)).map(f => rd('data/i18n/ja/' + f)).join('\n');
+  const wrong = [/stretches two ways and collapses the third/, /two (?:sides|axes) (?:stretch|are drawn out)[^.]{0,40}(?:third|one) (?:collapses|shrinks|is crushed)/, /二方向に伸び三番目の方向に潰れ/].filter(r => r.test(all));
+  const right = [/is drawn out one way and crushed the other two/, /вытягивается вдоль одной оси и сжимается вдоль двух других/, /streckt sich jedes Raumstück entlang einer Achse und schrumpft entlang der beiden anderen/, /一方向に引き伸ばされ残る二方向に潰れ/].filter(r => r.test(all));
+  check(one === n && !wrong.length && right.length === 4, 'toward the singularity one side of a patch of space is drawn out and two are crushed, for every u ≥ 1, and the atlas says so in its four languages',
+    `${one}/${n} values of u · sentences right ${right.length}/4 · reversed ${wrong.length}`); }
+
+/* 8 */
 { const R = JSON.parse(rd('docs/apex/APEX-S3-spectra-and-Kasner-sources.json'));
   const need = ['kasnerU_on_circle', 'kasnerU_order', 'kasner_surj', 'kasner_bounds', 'bounce_on_circle', 'bounce_eq_shift'].map(n => 'APEX.Cosmology.Kasner.' + n);
   const thm = new Map(R.theorems.map(t => [t.name, t])), std = need.every(n => thm.has(n) && thm.get(n).axioms.join() === 'propext,Classical.choice,Quot.sound');

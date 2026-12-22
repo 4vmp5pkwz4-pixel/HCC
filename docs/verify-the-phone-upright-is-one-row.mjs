@@ -51,12 +51,32 @@ const has = (s) => SRC.includes(s);
 }
 /* 5. the hint, the clock, the world row, the glyphs */
 {
-  const hint = has("if(phone&&document.documentElement.classList.contains('port')&&tmR&&tmR.height>0){ el.style.top=Math.max(90,Math.round(tmR.top-(el.offsetHeight||44)-12))+'px'; }");
+  /* v4.448: the old test asked a fixed element for its offsetParent, which is always null, so the hint had gone on lying over the caption */
+  const hint = has("if(port){ el.style.left='12px'; el.style.width='fit-content'; el.style.maxWidth='none'; const foot=Math.min(...['timeMachine','labDock','helpFab','dockFab','lbTip'].map(") && has("el.style.top=Math.max(90,Math.round(foot-(el.offsetHeight||44)-10))+'px'; }");
   const clock = has('html.port body #clock .st{display:none!important}');
   const worlds = /@media \(max-width:359px\)\{\n  #modeRow\.worldSigns\{gap:2px!important\}\n  #modeRow\.worldSigns \.modebtn\[data-mode\]\{min-width:34px!important;/.test(SRC);
   const glyph = has('html.port body #timeMachine .tmBtn{display:inline-flex;align-items:center;justify-content:center}');
   check(hint && clock && worlds && glyph, 'the touch hint stands at the stage\'s foot, above the time machine, never over the caption; the clock pill keeps only the reader\'s own time upright (the simulated one is on the time machine); all seven worlds and More fit a 320-px row; the step glyphs are centred in their buttons',
     `hint ${hint} · clock ${clock} · worlds ${worlds} · glyphs ${glyph}`);
+}
+/* 6. the descent's bar (v4.448): it had kept the place the laboratory bar took in v4.412, and lay on it in three rows */
+{
+  const n = (re) => +(SRC.match(re) || [0, NaN])[1];
+  const top = n(/html\.port body #labBar\{top:calc\(var\(--topbar-h,64px\) \+ (\d+)px\)!important/), tall = n(/right:8px!important;width:auto!important;max-width:none!important;margin:0!important;transform:none!important;height:(\d+)px!important;/);
+  const at = n(/html\.port body #dscHud\{top:calc\(var\(--topbar-h,64px\) \+ (\d+)px\)!important;width:max-content;max-width:calc\(100vw - 16px\)!important\}/);
+  const row = has('html.port body #dscHud .dscT,html.land body #dscHud .dscT{flex:1 1 0;min-width:96px;flex-direction:column;align-items:flex-start;gap:1px}') && has('html.land body #dscHud{width:max-content}');
+  const touch = n(/html\.port body #dscHud \.dscI,html\.land body #dscHud \.dscI\{width:(\d+)px;height:44px;font-size:16px\}/);
+  check(at >= top + tall + 4 && row && touch >= 44, 'in the descent the bar with the place and the rung stands below the laboratory bar, in one row — its name gives way first, so nothing wraps — and its buttons are wide enough for a finger, upright and on its side',
+    `laboratory bar ends at ${top + tall} px under the header, the descent begins at ${at} px · buttons ${touch} px · one row ${row}`);
+}
+/* 7. the title of a passage between levels: at the middle of the view, aside only as far as an open panel makes it (v4.448). The page's own lines, run on made-up windows */
+{
+  const cut = SRC.slice(SRC.indexOf('function inqCut('), SRC.indexOf('\nconst STAGE_HUD=')), m = SRC.match(/\{ let x=innerWidth\/2; try\{ (const q=el\.getBoundingClientRect\(\)[^\n]*?) \}catch\(e\)\{\} el\.style\.left=Math\.round\(x\)\+'px'; \}/);
+  const place = (W, w, boxes) => { const B = ([l, t, r, b]) => ({ left: l, top: t, right: r, bottom: b, width: r - l, height: b - t });
+    return new Function('innerWidth', 'el', 'INQ_OCCLUDERS', 'document', 'getComputedStyle', cut + '\nlet x=innerWidth/2; ' + m[1] + ' return x;')(W, { getBoundingClientRect: () => B([W / 2 - w / 2, 294, W / 2 + w / 2, 362]) }, Object.keys(boxes), { getElementById: id => ({ id, getBoundingClientRect: () => B(boxes[id]) }) }, () => ({ display: 'block', visibility: 'visible', opacity: '1' })); };
+  const free = m && place(1100, 593, {}), left = m && place(1100, 593, { ctl: [14, 271, 350, 735] }), right = m && place(1100, 484, { labPanel: [760, 140, 1086, 735] }), sheet = m && place(412, 340, { ctl: [0, 250, 412, 800] }), low = m && place(1100, 593, { labBar: [360, 693, 920, 741] });
+  check(!!m && free === 550 && left - 593 / 2 >= 350 && left < 550 + 110 && right + 484 / 2 <= 760 && sheet === 206 && low === 550, 'the title of a passage stands at the middle of the view and moves aside only as far as an open panel makes it, on either side; what stands above or below it does not move it',
+    m ? `centre 550 → no panel ${free}, a panel on the left ${left}, on the right ${right}, a bar below ${low}; under a phone's sheet it keeps the middle, ${sheet}` : 'lines not found');
 }
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

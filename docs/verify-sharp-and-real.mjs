@@ -337,11 +337,14 @@ const FACE = new Function('const DEG=Math.PI/180;' + lift('const HCC_PLANET_BAND
       getBoundingClientRect() { layoutReads++; return { left: x, top: y, right: x + w, bottom: y + h, width: w, height: h }; } };
     Object.defineProperty(el, 'className', { get: () => [...set].join(' ') }); el.__hccLbl = { x, y, cx: 0, cy: 0, w, h, ox: 0, oy: 0 }; return el; };
   const els = []; for (let i = 0; i < 60; i++) els.push(mkEl('label ' + i, i % 7 === 0 ? 'label major' : 'label', 40 + (i % 10) * 70, 40 + Math.floor(i / 10) * 18, 90, 14));
-  const env = { labelRenderer: { domElement: { style: {}, querySelectorAll: () => [] } }, premiumVisualsEnabled: true, MOBILE_GPU: false, HCC_LABEL_FRAME: { shownEls: els }, innerWidth: 1440, innerHeight: 900, performance: { now: () => 1e6 } };
+  const zen = { on: false }, env = { document: { body: { classList: { contains: c => c === 'zen' && zen.on } } }, labelRenderer: { domElement: { style: {}, querySelectorAll: () => [] } }, premiumVisualsEnabled: true, MOBILE_GPU: false, HCC_LABEL_FRAME: { shownEls: els }, innerWidth: 1440, innerHeight: 900, performance: { now: () => 1e6 } };
   const D = new Function(...Object.keys(env), 'let premiumDeclutterLast=0, premiumDeclutterDirty=true;' + body + ';return premiumDeclutterLabels;')(...Object.values(env));
   classWrites = 0; D(true); const first = classWrites, hidden = els.filter(e => e.classList.contains('declutter-hidden')).length;
   classWrites = 0; D(true); const second = classWrites;
   els[3].__hccLbl.x += 400; classWrites = 0; D(true); const moved = classWrites;
+  /* v4.448: a label beneath the header rests; without a header (zen) and below it, it does not */
+  const lone = (y, band, z) => { const e = mkEl('title', 'label major', 300, y, 200, 20); env.HCC_LABEL_FRAME.shownEls = [e]; D.band = band; zen.on = z; D(true); const r = e.classList.contains('declutter-hidden'); D.band = 0; zen.on = false; return r; };
+  const header = lone(30, 60, false) && !lone(30, 60, true) && !lone(90, 60, false) && !lone(30, 0, false);
   /* the four write helpers, on an element that counts its writes */
   const H = new Function(fn('hccTxt') + fn('hccAttr') + fn('hccTitle') + fn('hccData') + ';return {hccTxt,hccAttr,hccTitle,hccData};')();
   let w = 0; const attrs = {}; const el = { _t: 'a', _ti: 'b', dataset: new Proxy({ k: 'v' }, { set(o, k, v) { w++; o[k] = v; return true; } }), getAttribute: n => attrs[n] ?? null, setAttribute: (n, v) => { w++; attrs[n] = v; } };
@@ -350,9 +353,9 @@ const FACE = new Function('const DEG=Math.PI/180;' + lift('const HCC_PLANET_BAND
   const tm = fn('hccTimeMachineTick'), cr = fn('updateContextRail'), sc = fn('hccScaleTick');
   const pins = !/\.textContent=|\.title=|setAttribute\(/.test(tm.replace(/hcc(Txt|Title|Attr|Data)\([^;]*;/g, '').replace(/b\.onclick[^\n]*/g, '').replace(/lb\.onclick[^\n]*/g, '').replace(/if\(!lb\.onclick\)[^\n]*/g, '')) &&
     /hccData\(document\.body,'mode',state\.mode\)/.test(cr) && !/\.offsetParent/.test(sc.split('\n')[0]) && !/setProperty\('--lux-x'/.test(src) && /#luxGlow\{/.test(src) && /glow\.style\.transform='translate3d\('/.test(src);
-  const ok = first === hidden && hidden > 0 && second === 0 && moved <= 4 && layoutReads === 0 && same === 0 && changed === 1 && pins;
+  const ok = first === hidden && hidden > 0 && second === 0 && moved <= 4 && layoutReads === 0 && same === 0 && changed === 1 && pins && header;
   check(ok, 'Horizons on any device, the main thread (measured there before: 35 ms of script, 15–17 ms of style recalculation and a forced layout every frame): the declutter pass, lifted and run twice on the same 60 labels, writes the hidden class once and then NOTHING — it used to take it off every hidden label and put it back, restyling ~200 labels a pass — and never asks the page for a box (sizes come from a ResizeObserver); the time machine, the context rail, the clocks, the φ-scale and the tabs write a text, a title or an attribute only when it changed (each rewrite also woke the text fitter, which re-measured every button on the page ~4 times a second); the cursor’s glow is a layer moved by a transform — it was two custom properties on the document root, restyling every element at every pointer move, in premium mode where it is not even seen',
-    `declutter: ${first} class writes for ${hidden} hidden, then ${second}; a moved label → ${moved}; page boxes read ${layoutReads} · helpers: unchanged ${same} writes, changed ${changed} · per-frame writers compare first: ${pins}`); }
+    `declutter: ${first} class writes for ${hidden} hidden, then ${second}; a moved label → ${moved}; page boxes read ${layoutReads}; a title beneath the header rests, and only there: ${header} · helpers: unchanged ${same} writes, changed ${changed} · per-frame writers compare first: ${pins}`); }
 
 { /* 14. the crossing to the universe — shaders compiled while idle; and glass that changes no pixel folded into the veil */
   const body = lift('const HCC_PRECOMPILE=', 'const HCC_MASKED=new Map();');
