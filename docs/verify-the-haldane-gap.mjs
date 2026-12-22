@@ -79,5 +79,12 @@ const now=()=>performance.now();
 /* 20. open Heisenberg chains: the S^z = 1 level is the edge (Kennedy) triplet, its splitting shrinks with L */
 { const rows=[], g=[]; for(const L of [4,6,8,10]){ const o=K.hgStudy(L,0,false); g.push(o.gap); rows.push(`L=${L}: ${f(o.gap,5)} (S^z=2 − S^z=1: ${f(o.gap21,4)})`); }
   check(g.every((v,i)=>v>0&&(i===0||v<g[i-1])),'open Heisenberg chains: E₀(S^z = 1) − E₀(S^z = 0) (edge-spin splitting) positive and shrinking with L',rows.join(' · ')); }
+/* 21. the interval proved empty at the AKLT point (APEX-AKLT-4, 5, 6, quoted): the page's floor against complete spectra of the small rings and open chains, and against the
+   lowest S^z = 1 level of the larger ones (a singlet level would not be seen there: for them the check is one-sided) */
+{ const full=(L,per)=>{ const all=[]; for(let M=-L;M<=L;M++){ const z=K.hgBuild(L,1/3,per,M); all.push(...K.hgJacobi(K.hgDense(z),z.N).values); } all.sort((a,b)=>a-b); const e0=all[0]; return {n:all.filter(v=>v-e0<1e-8).length, next:all.find(v=>v-e0>1e-8)-e0, dim:all.length}; };
+  const rings=[3,4,5,6].map(L=>({L,...full(L,true)})), open=[2,3,4,5,6].map(L=>({L,...full(L,false)})), more=[7,8,9,10].map(L=>({L,next:K.hgLanczos(L,1/3,true,1,{tol:1e-11}).E-K.hgLanczos(L,1/3,true,0,{tol:1e-11}).E})), floors=[1,2,3,4,5,6,7,8,30].map(K.hgFloor);
+  check(floors.join()==='0,0,0.4,0.4,0.2,0.2,0.4,0.4,0.4'&&rings.every(r=>r.n===1&&r.dim===3**r.L&&r.next>=K.hgFloor(r.L))&&open.every(r=>r.n===4)&&more.every(r=>r.next>=0.4),
+    'the interval proved empty at the AKLT point: every ring of 3 … 6 spins has one ground state and its next level lies above the floor drawn (0.4 J, 0.2 J for five and six), the rings of 7 … 10 have their lowest triplet above 0.4 J, an open chain of 2 … 6 has exactly four ground states',
+    rings.map(r=>`ring ${r.L}: ${r.n}, ${f(r.next,4)}`).join(' · ')+' · '+more.map(r=>`${r.L}: ${f(r.next,4)}`).join(' · ')+' · open: '+open.map(r=>r.n).join(',')); }
 console.log(`${pass} passed, ${fail} failed · ${(now()-t00).toFixed(0)} ms`);
 process.exit(fail?1:0);

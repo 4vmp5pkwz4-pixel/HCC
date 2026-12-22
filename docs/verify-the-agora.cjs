@@ -88,7 +88,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 
   /* 5 */
   ok('the stage: a presence per agent (glow, rings, motes, name), beams and ripples to what it touches, pins and rings that follow objects, captions in the page and on a plane in the headset, predictions that stop the clock at their epoch and run their check, the ◈ button on the time machine',
-    /function agoraPresence\(A\)\{/.test(SRC) && /function agoraPulse\(A,p\)\{/.test(SRC) && /function agoraPin\(A,p,text,key,kind\)\{/.test(SRC) && /function agoraXrCaption\(A,text\)\{/.test(SRC) && /camera\.add\(m\); AGORA\.xr=m;/.test(SRC)
+    /function agoraPresence\(A\)\{/.test(SRC) && /function agoraPulse\(A,p\)\{/.test(SRC) && /function agoraPin\(A,p,text,key,kind\)\{/.test(SRC) && /function agoraXrCaption\(A,text\)\{/.test(SRC) && /\(XRX\.rig\|\|camera\)\.add\(m\); AGORA\.xr=m;/.test(SRC)
     && /HCC_TIME_FABRIC\.setPaused\(true,'agora\.prediction'\); HCC_TIME_FABRIC\.setEpochDays\(P\.epoch,'agora\.prediction'\);/.test(SRC) && /id="tmAgora"/.test(SRC) && /try\{ agoraTick\(dt\); \}/.test(SRC)
     && /globalThis\.HCC_AGORA=Object\.freeze\(\{schema:'hcc\.agora\/1'/.test(SRC));
 

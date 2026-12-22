@@ -91,6 +91,19 @@ function spec(id) {
       assert(Math.abs(r.luminosity_distance / r.angular_diameter_distance / (1+z)**2 - 1) < 1e-12);
     }
   });
+  check('the size of the Universe and its tangent: the age is the ladder’s own, the curve stays under the tangent exactly while the expansion slows, and the age passes 1/H₀ below Ω_m ≈ 0.26', () => {
+    const cosmoHistory = new Function(section('function cosmoHistory(H0,Om){', 'const COSMO_AX=') + ';return cosmoHistory;')();
+    const P = cosmoHistory(67.66, 0.3111); assert(Math.abs(P.age - 13.79) < 0.02 && Math.abs(P.h - 14.4516) < 1e-3);
+    // independent: closed form of flat matter + Λ, radiation neglected, must agree to its size (Ω_r ~ 1e-4)
+    const closed = Om => 2 / (3 * Math.sqrt(1 - Om)) * Math.asinh(Math.sqrt((1 - Om) / Om));
+    for (const Om of [0.15, 0.2, 0.26, 0.3111, 0.5, 0.8]) { const H = cosmoHistory(70, Om); assert(Math.abs(H.age / H.h - closed(Om)) < 2e-3, 'closed form at ' + Om); assert(Math.abs(H.turn - Math.cbrt(Om / (2 * (1 - Om)))) < 1e-3 || H.turn === null); }
+    // slowing all the way (matter only): under the tangent everywhere, younger than 1/H₀ — the theorem's case
+    const S = cosmoHistory(70, 1 - 9.182e-5 - 1e-9); assert(S.turn === null && Math.abs(S.age / S.h - 2 / 3) < 1e-3); S.t.forEach((t, i) => assert(S.a[i] <= 1 + t / S.h + 1e-9, 'under the tangent'));
+    // ours: above it near today, because the expansion speeds up after the turn
+    const n = P.t.length, k = P.a.findIndex(a => a >= P.turn); assert(P.a[n - 10] > 1 + P.t[n - 10] / P.h); const slope = i => (P.a[i + 1] - P.a[i]) / (P.t[i + 1] - P.t[i]); assert(slope(k - 12) > slope(k) && slope(n - 2) > slope(k), 'the slope is least at the turn');
+    let lo = 0.1, hi = 0.5; for (let i = 0; i < 50; i++) { const m = (lo + hi) / 2, H = cosmoHistory(70, m); if (H.age > H.h) lo = m; else hi = m; } assert(Math.abs(lo - 0.26) < 0.005, 'crossing at ' + lo);
+    assert(/finite_past/.test(html) && /age_le_hubble_time/.test(html) && /the theorem does not cover it/.test(html));
+  });
   console.log(`\n${passed}/${passed+failed} observer-distance checks passed`);
   process.exitCode = failed ? 1 : 0;
 })().catch(error => { console.error(error); process.exitCode = 1; });
