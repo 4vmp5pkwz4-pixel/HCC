@@ -53,9 +53,15 @@ const REL = [...blk.matchAll(/^\s*\['([a-z0-9]+)','([a-z0-9]+)','([a-z]+)'/gm)].
   /* 4 · the found division — measured on the 2-core (v4.380): a laboratory hanging by one relation is a bottleneck of
      its own and would take the first mode for itself (Cheeger); the leaves follow the laboratory they hang from */
   const C2 = atlasCore2(REL), Gc = atlasRelGraph(C2.rels), Fc = atlasFiedler(Gc, 'mainseq');
-  ok('the 2-core: stripping the laboratories that hang by one relation leaves every laboratory measured before v4.380 in place — the leaves are exactly the newest, one relation each, and each is attached to a core laboratory',
-    C2.attach.size <= 8 && [...C2.attach].every(([v, r]) => Gc.ix.has(r) && !Gc.ix.has(v)) && Gc.V.length + C2.attach.size === G.V.length,
-    `${Gc.V.length} in the core · leaves: ${[...C2.attach].map(([v, r]) => v + '→' + r).join(', ') || 'none'}`);
+  /* v4.447: the same for a GROUP that hangs by one laboratory (the calendar of permutations and the beam in the chain,
+     tied to each other and to the Fibonacci cube only). Recounted here by brute force: remove each laboratory in turn;
+     whatever is then cut off from the largest remaining piece hangs by it. */
+  { const nb = new Map(G.V.map(v => [v, new Set()])); for (const [x, y] of REL) if (x !== y) { nb.get(x).add(y); nb.get(y).add(x); }
+    const hang = new Set(), by = new Map(); for (const x of G.V) { const seen = new Set([x]), parts = []; for (const s of G.V) { if (seen.has(s)) continue; const c = [s]; seen.add(s); for (const v of c) for (const y of nb.get(v)) if (!seen.has(y)) { seen.add(y); c.push(y); } parts.push(c); }
+      parts.sort((p, q) => q.length - p.length); for (const v of parts.slice(1).flat()) { hang.add(v); by.set(v, (by.get(v) || new Set()).add(x)); } }
+    ok('the main block: exactly the laboratories joined to the atlas through a single other laboratory are set aside — alone or as a group — each follows one it really hangs by, and what is left has no such laboratory',
+      C2.attach.size === hang.size && [...C2.attach].every(([v, r]) => hang.has(v) && by.get(v).has(r) && Gc.ix.has(r) && !Gc.ix.has(v)) && Gc.V.length + C2.attach.size === G.V.length && hang.size * 10 < G.V.length,
+      `${Gc.V.length} in the main block · set aside: ${[...C2.attach].map(([v, r]) => v + '→' + r).join(', ') || 'none'}`); }
   { const F = Fc, G = Gc; const sky = new Set(F.sky), inSky = ['bb', 'mainseq', 'cosmo', 'galrot'], inSphere = ['hopf', 'nsflow', 's3shell', 'tri', 'topo', 'su2'];
     ok('FOUND — with no label consulted, the first mode separates the observed sky from the sphere: black bodies, the main sequence, cosmology and galaxy rotation on one side; the Hopf fibration, Navier–Stokes on S³, the curl shells, the trisphere, topology and SU(2) on the other',
       inSky.every(x => sky.has(x)) && inSphere.every(x => !sky.has(x)), `${F.sky.length} in the sky · ${F.sphere.length} in the sphere`);

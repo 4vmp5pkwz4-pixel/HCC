@@ -114,6 +114,12 @@ const C = (n, r) => { if (r < 0 || r > n) return 0n; let x = 1n; for (let i = 0n
     'the W060 counts as drawn: the capacity N_ε equals an independent count over H_{p,q}, is M(M+1)(2M+1)/6 at t = 1, never falls as t grows to 1, stays inside P² ≤ N_ε ≤ M(M+1)(2M+1)/6 and is exactly P² once the fibre is below the grain — the package’s 338350, 33122 and 2500 at R/ε = 100; the Fock counts equal an independent recursion, F⁴ ≤ 61ⁿ (equality only at n = 4), F⁶ ≤ 660ⁿ for light (only at n = 6) and the Dirac F⁴ ≤ 61ⁿ hold to n = 60, ln F(n)/n peaks at ln 61/4, and κ(D) is attained as the manuscript says for D ≤ 12',
     `${n} (R/ε, t) cases · R/ε = 100: ${pkg.join(', ')} · F = ${sc.slice(0, 7).join(', ')} · light ${mx.slice(0, 7).join(', ')} · peaks n = ${pS} (${vS.toFixed(4)}), ${pM} (${vM.toFixed(4)}) · κ failures ${kap}`); }
 
+/* 5b — the sub-extensive bound added in v4.447 (APEX.S3.SubExt.fock_le_three_quarter) */
+{ const B = src.slice(src.indexOf('/* ═══ S3S-MATH-BEGIN'), src.indexOf('/* ═══ S3S-MATH-END')), S = new Function(B + ';return {s3sFock,s3sFockModes,s3sSubExt};')(), N = 60, F = S.s3sFock(S.s3sFockModes('scalar', N), N, false); let bad = 0, cross = 0;
+  for (let n = 1; n <= N; n++) { const own = 4 / 3 * (Math.PI ** 4 / 15) ** 0.25 * n ** 0.75; if (Math.abs(own - S.s3sSubExt(n)) > 1e-12 || Math.log(Number(F[n])) > own) bad++; if (!cross && own < n * Math.log(61) / 4) cross = n; }
+  const R9 = JSON.parse(rd('docs/apex/APEX-clock-calendar-beam-sources.json')).theorems.filter(t => t.laboratory === 's3spec'), std9 = R9.length === 2 && R9.every(t => t.axioms.join() === 'propext,Classical.choice,Quot.sound');
+  cases += N; check(bad === 0 && cross === 19 && std9 && /From n = 19 on/.test(src), 'the sub-extensive bound: ln F(n) ≤ (4/3)(π⁴/15)^{1/4} n^{3/4} holds for the exact scalar Fock counts up to n = 60 and lies below the sharp linear bound from n = 19 on, as the laboratory says', `failures ${bad} · crosses at n = ${cross} · ln F(60) = ${Math.log(Number(F[60])).toFixed(3)} ≤ ${S.s3sSubExt(60).toFixed(3)}`); }
+
 /* 6 — the source record */
 { const R = JSON.parse(rd('docs/apex/APEX-S3-spectra-and-Kasner-sources.json'));
   const need = ['APEX.S3.SpectrumS3.scalar_spectrum_S3', 'APEX.S3.SpectrumS3.conformal_frequency', 'APEX.S3.Dirac.dirac_spectrum', 'APEX.S3.Dirac.dirac_degeneracy', 'APEX.S3.Maxwell.maxwell_spectrum', 'APEX.S3.Berger.berger_eigen', 'APEX.S3.Berger.berger_multiplicity'];
