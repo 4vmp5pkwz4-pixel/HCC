@@ -142,7 +142,9 @@ const cut = (a, b) => { const i = src.indexOf(a);
 /* 5 ── a panel you scroll is a panel you search by hand */
 { const fin = cut('function ctlApplyFilter(root){', '\nfunction ctlFinderHTML');
   ok('the controls panel can be filtered, and the filter reads the body as well as the heading',
-    /const hit=\(sect\.textContent\|\|''\)\.toLowerCase\(\)\.includes\(q\);/.test(fin)
+    /* v4.450: every word of the search has to be in the section, in any order (run on real text in verify-a-field-takes-its-letters.mjs) */
+    /const hay=ctlFindFold\(sect\.textContent\|\|''\), hit=words\.every\(w=>hay\.includes\(w\)\);/.test(fin)
+    && /const ctlFindFold=s=>String\(s\)\.toLowerCase\(\)/.test(src)
     && /sect\.style\.display=hit\?'':'none';/.test(fin),
     'a reader looking for a control knows what it DOES, not which section somebody filed it under — so "diffusivity" has to find it inside "Physical coefficients"');
 

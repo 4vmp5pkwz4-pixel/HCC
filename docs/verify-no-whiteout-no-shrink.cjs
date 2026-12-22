@@ -34,7 +34,8 @@ try {
       fill != null && +fill <= 0.1 && lines && bloom, `fill ${fill} of linear light per pixel (was 0.42) · isolines |f| = ½ ${lines ? '✓' : '✗'} · bloom threshold .88 beyond 110 Gly ${bloom ? '✓' : '✗'}`); }
   /* 2, 3 */
   const KM = 1.495978707e8, R = 695700 / KM;
-  const mk = d => new Function('SUN', 'KM_PER_AU', 'camera', 'sunMesh', fn('sunProximityScale') + '\nreturn sunProximityScale;')({ r: 695700 }, KM, { position: { distanceTo: () => d } }, { position: {} });
+  const SPS = fn('sunProximityScale');   /* found once: the monotony check below asks 28007 times, and each search ran through the whole page */
+  const mk = d => new Function('SUN', 'KM_PER_AU', 'camera', 'sunMesh', SPS + '\nreturn sunProximityScale;')({ r: 695700 }, KM, { position: { distanceTo: () => d } }, { position: {} });
   const sAt = (S0, d) => mk(d)(S0);
   { const hand = 3.9 * R, out = hand * Math.pow((1 + Math.sqrt(5)) / 2, 1.2);
     const near = [R * 1.2, hand, out, 7.49 * R].every(d => Math.abs(sAt(24, d) - 1) < 1e-12), far = Math.abs(sAt(24, 7.5 * R * Math.pow(24, 1.6) * 1.001) - 24) < 1e-9 && Math.abs(sAt(24, 50) - 24) < 1e-12;

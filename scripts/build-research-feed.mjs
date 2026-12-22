@@ -13,7 +13,7 @@ const DIR = process.argv[a + 1];
 const commit = execFileSync('git', ['-C', DIR, 'rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
 const cat = JSON.parse(fs.readFileSync(path.join(DIR, 'MANUSCRIPT_CATALOG.json'), 'utf8'));
 const url = p => `https://github.com/FBS3R/FBS3R-Research-Archive/blob/${commit}/` + p.split('/').map(encodeURIComponent).join('/');
-const texTitle = p => { try { const t = fs.readFileSync(path.join(DIR, p), 'utf8'), m = t.match(/\\title\{((?:[^{}]|\{[^{}]*\})*)\}/); return m ? m[1].replace(/\\\\(\[[^\]]*\])?/g, ' ').replace(/\\[a-zA-Z]+\s*/g, '').replace(/[{}$]/g, '').replace(/\s+/g, ' ').trim() : null; } catch (e) { return null; } };
+const texTitle = p => { try { const t = fs.readFileSync(path.join(DIR, p), 'utf8'), m = t.match(/\\title\{((?:[^{}]|\{(?:[^{}]|\{[^{}]*\})*\})*)\}/); return m ? m[1].replace(/\\texorpdfstring\{(?:[^{}]|\{[^{}]*\})*\}\{([^{}]*)\}/g, '$1').replace(/\\\\(\[[^\]]*\])?/g, ' ').replace(/\\[a-zA-Z]+\s*/g, '').replace(/[{}$]/g, '').replace(/\s+/g, ' ').trim() : null; } catch (e) { return null; } };
 const dateOf = p => { const m = String(p).match(/(\d{4})_(\d{2})_(\d{2})/); return m ? `${m[1]}-${m[2]}-${m[3]}` : null; };
 const apex = cat.entries.filter(e => e.kind !== 'legacy_preprint_directory');
 const items = apex.map(e => {
@@ -29,6 +29,10 @@ const items = apex.map(e => {
 }).sort((x, y) => (y.date || '').localeCompare(x.date || '') || x.id.localeCompare(y.id));
 /* manuscripts already in the archive but newer than its catalogue: listed with that fact as their only label (v4.446) —
    the archive has not assigned them a status, so none is invented here */
+/* a manuscript whose folder carries citation data with a DOI has been published by its authors: the feed says where, which version
+   and when, takes the day of publication as its date, and still says that it is not peer-reviewed (v4.450) */
+const cited = d => { let c; try { c = fs.readFileSync(path.join(DIR, d, 'CITATION.cff'), 'utf8'); } catch (e) { return null; } const g = k => (c.match(new RegExp('^' + k + ':\\s*"?([^"\\n]+?)"?\\s*$', 'm')) || [])[1] || null; const doi = g('doi');
+  return doi && /^10\.\d{4,9}\/\S+$/.test(doi) ? { doi, version: g('version'), date: g('date-released'), license: g('license'), title: g('title') } : null; };
 const known = JSON.stringify(cat.entries);
 const MS = path.join(DIR, 'APEX/Manuscripts');
 const fresh = fs.existsSync(MS) ? fs.readdirSync(MS).filter(d => fs.statSync(path.join(MS, d)).isDirectory() && !known.includes('APEX/Manuscripts/' + d)).flatMap(d => {
@@ -36,8 +40,10 @@ const fresh = fs.existsSync(MS) ? fs.readdirSync(MS).filter(d => fs.statSync(pat
   if (!tex.length) return [];
   const texPath = rel + '/' + tex[0], pdf = texPath.replace(/\.tex$/, '.pdf'), date = dateOf(d);
   if (!date || (cat.as_of && date < cat.as_of)) return [];
-  return [{ id: 'apex:uncatalogued:' + d, date, title: texTitle(texPath) || d, kind: 'uncatalogued_manuscript', version: null,
-    verification: 'NOT_YET_IN_ARCHIVE_CATALOGUE', scope: `In the archive after its catalogue of ${cat.as_of}; the archive has not yet assigned it a status`, novelty: null, publication: null,
+  const pub = cited(rel), late = `In the archive after its catalogue of ${cat.as_of}; the archive has not yet assigned it a status`;
+  return [{ id: 'apex:uncatalogued:' + d, date: pub && pub.date || date, title: pub && pub.title || texTitle(texPath) || d, kind: 'uncatalogued_manuscript', version: pub ? pub.version : null,
+    verification: 'NOT_YET_IN_ARCHIVE_CATALOGUE', scope: pub ? `Published by its authors on Zenodo as a preprint, version ${pub.version}, ${pub.date}, ${pub.license}; not peer-reviewed. ${late}` : late, novelty: null,
+    publication: pub ? { status: 'PREPRINT_WITH_DOI', doi: pub.doi, version: pub.version, date: pub.date } : null,
     link: url(fs.existsSync(path.join(DIR, pdf)) ? pdf : texPath) }];
 }) : [];
 items.unshift(...fresh); items.sort((x, y) => (y.date || '').localeCompare(x.date || '') || x.id.localeCompare(y.id));

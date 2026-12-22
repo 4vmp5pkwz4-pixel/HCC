@@ -211,6 +211,13 @@ function measuredFirstPrinciples(L, params){
     source_status:L.status||FP_UNDECLARED,parameters:descriptors};
 }
 
+/* Some laboratories ask for a file on their first visit, and their own sliders come with it, about a second later. Read
+   at once, the same page gave 709 parameters or 711, depending on what arrived first (v4.450). So every laboratory is
+   visited once before any is read, and the files get the time to arrive. */
+await page.evaluate(async list => { for (const { id, world } of list) { try { HCC_NAV.go(world, id); } catch { }
+  await new Promise(r => setTimeout(r, 15)); } }, head.labs.map(L => ({ id: L.id, world: L.world || L.parentWorld || 's3' })));
+await page.waitForTimeout(2000);
+
 const labs = [];
 for (const L of head.labs) {
   const row = await page.evaluate(async ({id,world}) => {
