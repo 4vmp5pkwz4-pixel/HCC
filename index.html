@@ -2866,7 +2866,7 @@
      than growing under anything. */
   @media (min-width:901px) and (pointer:fine){
     #hccInspector{left:calc(var(--crumb-r,200px) + 10px);right:auto;
-      max-width:max(140px,calc(100vw - var(--crumb-r,200px) - var(--dock-w,0px) - 46px));
+      max-width:max(140px,calc(100vw - var(--crumb-r,200px) - var(--dock-w,0px) - 34px));
       overflow-x:auto;scrollbar-width:none;flex-wrap:nowrap}
     #hccInspector::-webkit-scrollbar{display:none}
     #hccInspector button{flex:0 0 auto}
@@ -18118,7 +18118,8 @@ function makeHeadlessRenderer(reason){
     shadowMap:{enabled:false,type:0,needsUpdate:false},
     info:{render:{calls:0,triangles:0,points:0,lines:0,frame:0},
           memory:{geometries:0,textures:0}, programs:[], autoReset:true, reset:noop},
-    capabilities:{ isWebGL2:false, maxTextureSize:0, precision:'highp',
+    /* it says of itself what the page asks of the real one: depth is kept as a logarithm, so the shaders are prepared alike with and without drawing (v4.451) */
+    capabilities:{ isWebGL2:false, maxTextureSize:0, precision:'highp', logarithmicDepthBuffer:true,
       getMaxAnisotropy:()=>1, getMaxPrecision:()=>'highp' },
     extensions:{ get:()=>null, has:()=>false, init:noop },
     renderLists:{ dispose:noop }, properties:{ remove:noop },
@@ -19007,8 +19008,8 @@ function hccGemPatch(m){ m.onBeforeCompile=s=>{ s.vertexShader=s.vertexShader.re
   m.customProgramCacheKey=()=>'hcc-gem'; m.userData.hccGem=true; m.needsUpdate=true; HCC_FINISH.count.gem++; }
 const HCC_SOLIDS=new Set(['SphereGeometry','IcosahedronGeometry','DodecahedronGeometry','OctahedronGeometry','TetrahedronGeometry','PolyhedronGeometry','BoxGeometry','TubeGeometry','TorusGeometry','TorusKnotGeometry','CylinderGeometry','ConeGeometry','CapsuleGeometry']);
 /* the room as an environment map, for the page's own lit materials */
-function hccStudioMap(){ if(HCC_FINISH.env||HCC_FINISH.envBad) return HCC_FINISH.env; let P=null, S=null, B=null; try{ S=new THREE.Scene(); B=new THREE.Mesh(new THREE.IcosahedronGeometry(10,4),new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,toneMapped:false,vertexShader:'varying vec3 vD; void main(){ vD=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }',fragmentShader:HCC_STUDIO_GLSL+'varying vec3 vD; void main(){ gl_FragColor=vec4(hccStudio(normalize(vD),0.05),1.0); }'})); S.add(B);
-    P=new THREE.PMREMGenerator(renderer); const tm=renderer.toneMapping; renderer.toneMapping=THREE.NoToneMapping; HCC_FINISH.env=P.fromScene(S,0.02,0.1,40).texture; renderer.toneMapping=tm; }catch(e){ HCC_FINISH.envBad=true; HCC_FINISH.env=null; }
+function hccStudioMap(){ if(HCC_FINISH.env||HCC_FINISH.envBad) return HCC_FINISH.env; let P=null, S=null, B=null; const tm=renderer.toneMapping; try{ if(renderer.__headless) throw 0; S=new THREE.Scene(); B=new THREE.Mesh(new THREE.IcosahedronGeometry(10,4),new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,toneMapped:false,vertexShader:'varying vec3 vD; void main(){ vD=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }',fragmentShader:HCC_STUDIO_GLSL+'varying vec3 vD; void main(){ gl_FragColor=vec4(hccStudio(normalize(vD),0.05),1.0); }'})); S.add(B);
+    P=new THREE.PMREMGenerator(renderer); renderer.toneMapping=THREE.NoToneMapping; HCC_FINISH.env=P.fromScene(S,0.02,0.1,40).texture; }catch(e){ HCC_FINISH.envBad=true; HCC_FINISH.env=null; }finally{ renderer.toneMapping=tm; }
   try{ if(B){ B.geometry.dispose(); B.material.dispose(); } if(P) P.dispose(); }catch(e){} return HCC_FINISH.env; }
 /* golden paint on a lit thing is gold too, near white is silver; the others keep their paint under a thin coat. A surface is not a thing:
    where colour is spread over a sheet — a map, a landscape, a phase diagram — colour is the reading, and not one reflection falls on it.
