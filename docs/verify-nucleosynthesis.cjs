@@ -39,10 +39,10 @@ let pass = 0, fail = 0;
 function ok(t, c, d) { (c ? pass++ : fail++); console.log(`${c ? '  PASS' : '  FAIL'} — ${t}`); if (d) console.log(`         ${d}`); }
 
 /* AME2020 atomic mass excesses, MeV */
-const D = { n: 8.07131806, H1: 7.28897060, He4: 2.42491561, Be8: 4.941671, C12: 0,
-  O16: -4.73700, Ne20: -7.04193, Mg24: -13.93357, Si28: -21.49279, S32: -26.01554,
-  Ca40: -34.84634, Ti44: -37.5484, Cr48: -42.8177, Fe52: -48.3313,
-  Ni56: -53.90740, Fe56: -60.60540, Fe58: -62.15340, Ni62: -66.74610, Zn64: -65.99940 };
+const D = { n: 8.07131806, H1: 7.28897106, He4: 2.42491587, Be8: 4.94167, C12: 0,
+  O16: -4.73700, Ne20: -7.04193, Mg24: -13.93358, Si28: -21.49279, S32: -26.01554, Ar36: -30.23154,
+  Ca40: -34.84640, Ti44: -37.54859, Cr48: -42.82131, Fe52: -48.33210,
+  Ni56: -53.90765, Fe56: -60.60716, Fe58: -62.15527, Ni62: -66.74644, Zn64: -66.00402 };
 const ME = 0.51099895069;
 const TAU_N = 878.4;
 
@@ -98,16 +98,20 @@ ok('AND THE HOYLE RESONANCE SITS 0.379 MeV ABOVE IT. Fred Hoyle argued in 1953 t
 console.log('\n=== 8-10. The ladder, and where it really stops ===\n');
 
 const LADDER = [['He4', 4, 2], ['C12', 12, 6], ['O16', 16, 8], ['Ne20', 20, 10], ['Mg24', 24, 12],
-  ['Si28', 28, 14], ['S32', 32, 16], ['Ca40', 40, 20], ['Ti44', 44, 22], ['Cr48', 48, 24],
+  ['Si28', 28, 14], ['S32', 32, 16], ['Ar36', 36, 18], ['Ca40', 40, 20], ['Ti44', 44, 22], ['Cr48', 48, 24],
   ['Fe52', 52, 26], ['Ni56', 56, 28]];
-ok('the alpha ladder releases energy at EVERY step from carbon to nickel-56. Add one helium nucleus at a time and each capture is exothermic — five to eleven MeV — all the way up, which is why a massive star can keep burning through shell after shell until it runs out of ladder rather than out of temperature',
+/* as many helium nuclei as the mass number asks for: two on the way to carbon, across the gap at mass eight, and ONE at every rung after it.  Until v4.453 argon-36
+   was missing here and in the atlas, and one capture was given the energy of two */
+const rungQ = k => { const [a, A0, Z0] = LADDER[k - 1], [b, A1, Z1] = LADDER[k], n = (A1 - A0) / 4;
+  return { n, balanced: (Z1 - Z0) / 2 === n && n === (k === 1 ? 2 : 1), q: D[a] + n * D.He4 - D[b] }; };
+ok('the alpha ladder releases energy at EVERY step from carbon to nickel-56. Add one helium nucleus at a time and each capture is exothermic — five to ten MeV — all the way up, which is why a massive star can keep burning through shell after shell until it runs out of ladder rather than out of temperature',
   (() => { let worst = Infinity;
     for (let k = 1; k < LADDER.length; k++) {
-      const q = D[LADDER[k - 1][0]] + D.He4 - D[LADDER[k][0]];
+      const { q, balanced } = rungQ(k); if (!balanced) return false;
       worst = Math.min(worst, q); }
     return worst > 4 && worst < 6; })(),
   (() => { const qs = [];
-    for (let k = 1; k < LADDER.length; k++) qs.push((D[LADDER[k - 1][0]] + D.He4 - D[LADDER[k][0]]).toFixed(2));
+    for (let k = 1; k < LADDER.length; k++) qs.push(rungQ(k).q.toFixed(2));
     return `Q at each step: ${qs.join(' · ')} MeV — all positive`; })());
 
 ok('and it climbs through a DIP. Titanium-44 is LESS bound per nucleon than calcium-40 — because calcium-40 is doubly magic, twenty protons and twenty neutrons — so the binding curve is not monotonic even below iron. The alpha capture that makes titanium still releases five MeV, because a Q-value is a difference of total binding and not of binding per nucleon, and confusing those two is how the dip becomes a paradox',
@@ -116,19 +120,19 @@ ok('and it climbs through a DIP. Titanium-44 is LESS bound per nucleon than calc
     return ti < ca && q > 0; })(),
   `Ca-40: ${BA(40, 20, D.Ca40).toFixed(4)} MeV/A · Ti-44: ${BA(44, 22, D.Ti44).toFixed(4)} — lower · and yet Q(Ca-40 + α → Ti-44) = ${(D.Ca40 + D.He4 - D.Ti44).toFixed(3)} MeV, positive`);
 
-ok('AND THE PEAK IS NICKEL-62, NOT IRON-56. This is the most commonly misstated fact in the subject. Computed from mass excesses the ranking is Ni-62 at 8.79455 MeV per nucleon, then Fe-58 at 8.79222, then Fe-56 at 8.79032 — iron-56 is FOUR KILOELECTRONVOLTS per nucleon short of the peak. It is the most ABUNDANT end point for an unrelated reason: a silicon-burning core has equal protons and neutrons and no time to make anything but nickel-56, which then decays to iron-56 in seventy-seven days',
+ok('AND THE PEAK IS NICKEL-62, NOT IRON-56. This is the most commonly misstated fact in the subject. Computed from mass excesses the ranking is Ni-62 at 8.79456 MeV per nucleon, then Fe-58 at 8.79225, then Fe-56 at 8.79036 — iron-56 is FOUR KILOELECTRONVOLTS per nucleon short of the peak. It is the most ABUNDANT end point for an unrelated reason: a silicon-burning core has equal protons and neutrons and no time to make anything but nickel-56, which then decays to iron-56 in seventy-seven days',
   (() => { const ni62 = BA(62, 28, D.Ni62), fe58 = BA(58, 26, D.Fe58), fe56 = BA(56, 26, D.Fe56);
     return ni62 > fe58 && fe58 > fe56
-      && Math.abs(ni62 - 8.79455) < 1e-4
-      && Math.abs(1000 * (ni62 - fe56) - 4.23) < 0.2; })(),
+      && Math.abs(ni62 - 8.79456) < 2e-5
+      && Math.abs(1000 * (ni62 - fe56) - 4.20) < 0.05; })(),
   `Ni-62 ${BA(62, 28, D.Ni62).toFixed(5)} > Fe-58 ${BA(58, 26, D.Fe58).toFixed(5)} > Fe-56 ${BA(56, 26, D.Fe56).toFixed(5)} MeV/A · iron-56 is ${(1000 * (BA(62, 28, D.Ni62) - BA(56, 26, D.Fe56))).toFixed(1)} keV per nucleon short`);
 
 console.log('\n=== 11-12. Two paths, and the fingerprint that tells them apart ===\n');
 
 ok('the whole distinction between slow and rapid neutron capture is ONE COMPARISON: does the nucleus catch the next neutron before it beta-decays? A thousand years between neutrons in a dying giant`s helium shell against a beta-decay in hours gives s; ten microseconds between neutrons a second after two neutron stars touch against the same beta-decay gives r. Six orders of magnitude either side of a ratio of one, and no third parameter enters',
-  (() => { const agb = 3e10 / 1e4, merger = 1e-4 / 1e-1;
+  (() => { const agb = 3e10 / 1e4, merger = 1e-5 / 1e-1;
     return agb > 1e5 && merger < 1e-2; })(),
-  `dying giant: 3e10 s between neutrons / 1e4 s to decay = ${(3e10 / 1e4).toExponential(1)} → s-process · merger: 1e-4 / 1e-1 = ${(1e-4 / 1e-1).toExponential(1)} → r-process`);
+  `dying giant: 3e10 s between neutrons / 1e4 s to decay = ${(3e10 / 1e4).toExponential(1)} → s-process · merger: 1e-5 / 1e-1 = ${(1e-5 / 1e-1).toExponential(1)} → r-process`);
 
 ok('AND THE FINGERPRINT IS AN EIGHT-MASS-UNIT OFFSET, repeated three times. Both paths pile up where the neutron capture cross-section collapses — at the magic neutron numbers 50, 82 and 126 — but the slow path waits there ON the valley of stability while the rapid one waits far below it and beta-decays back afterwards, arriving at a LOWER mass number. Strontium-88 against selenium-80, barium-138 against tellurium-130, lead-208 against platinum-195. Three pairs of peaks in the solar abundance curve, offset the same way each time, is how anyone knows there are two processes and not one',
   (() => { const pairs = [[50, 88, 80], [82, 138, 130], [126, 208, 195]];

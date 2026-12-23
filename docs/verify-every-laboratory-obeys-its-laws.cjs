@@ -111,7 +111,7 @@ const ok = (n, c, d) => { if (c) { pass++; console.log('  PASS — ' + n + (d ? 
   { const X = [], Y = []; for (let s = 0; s < 40; s++) { const a = 1 + rnd(); X.push({ a }); Y.push({ n: a * (1 + 0.02 * Math.sin(50 * a)) }); }
     ok('MUTATION — a finder that accepts at 5 % finds a "law" in a 2 % wobble, and is caught', invLaws(Y, X, { loose: 0.05 }).length > 0 && invLaws(Y, X).length === 0); }
   { const [Y, X] = ztRows(), src = invLaws.toString(), cut = "const TR=[{tag:'',f:v=>v},{tag:'²',f:v=>v*v},{tag:'⁻¹',f:v=>1/v}];";
-    const mut = new Function('invLsq', 'invRat1', 'invLawLib', 'invLawText', 'invClosedFormPhys', 'return ' + src.replace(cut, "const TR=[{tag:'',f:v=>v}];"))(K.invLsq, K.invRat1, K.invLawLib, K.invLawText, K.invClosedFormPhys);
+    const mut = new Function('invWorst', 'invLawAt', 'invLsq', 'invRat1', 'invLawLib', 'invLawText', 'invClosedFormPhys', 'return ' + src.replace(cut, "const TR=[{tag:'',f:v=>v}];"))(K.invWorst, K.invLawAt, K.invLsq, K.invRat1, K.invLawLib, K.invLawText, K.invClosedFormPhys);
     const m = mut(Y, X)[0], good = invLaws(Y, X)[0];
     ok('MUTATION — a finder without the transform loses the exact law: what is left is √ZT with free coefficients, which is not offered as a law at all — caught', src.includes(cut) && good && good.exact && good.of === '²' && !(m && m.exact), m ? m.text + ' (holds to ' + m.spread.toExponential(1) + ')' : 'no law offered for M'); }
 

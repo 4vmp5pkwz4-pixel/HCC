@@ -16,7 +16,11 @@
  *   4. the named numbers: ln 2 (Landauer), π·e^−γ (the BCS gap), e^γ/π² (BCS coherence),
  *      π²/240 (Casimir), 3/5 (a uniform sphere's binding), π²/8 (the Local Group's timing
  *      mass), (3π²)^{2/3}/2 (Fermi), 2π/ζ(3/2)^{2/3} (BEC) — each forced, each with the
- *      constants physics says it contains
+ *      constants physics says it contains; and since v4.454 the same gas at its other end, where
+ *      every energy is far above mc²: (3π²)^{1/3}, (π²/ζ(3))^{1/3} and π^{2/3}, forced by {c, ħ, k_B}
+ *   4b. the laboratory's formula covers both ends at once, so over its whole domain there is NO
+ *      power law, and none is claimed. BY HAND: {T_F, n, m, c, ħ, k_B} has TWO groups, so between
+ *      the two forced laws units leave one free function of one number, λ_C³n
  *   5. MUTATIONS: a T³ exitance is inconsistent with {c, ħ, k_B}; naming with the ten-digit ħ
  *      and no correction loses π²/240; and a loose naming would dress 1 + 6e-10 as nonsense
  *   6. the wiring: the atlas section, the ∃! badge, the Discoveries card, the API resource
@@ -55,27 +59,38 @@ const D = { exitance: [1, 0, -3, 0], T: [0, 0, 0, 1], c: [0, 1, -1, 0], hbar: [1
   const byId = new Map(M.instruments.map(i => [i.id, i])), parseExp = t => String(t).includes('/') ? (([p, q]) => p / q)(String(t).split('/').map(Number)) : +t;
   let same = 0, total = 0, diff = [];
   for (const L of A.laboratories) { const I = byId.get(L.id); if (!I) continue; const Un = {}; for (const f of (I.inputs || [])) Un[f.name] = f.unit; for (const o of (I.outputs || [])) Un[o.name] = o.unit;
-    for (const l of ((L.across || {}).laws || [])) { if (!l.exact || l.kind !== 'power') continue; total++;
+    for (const [l, limit] of [...((L.across || {}).laws || []).map(l => [l, null]), ...(L.limits || []).flatMap(q => (q.laws || []).map(l => [l, q.limit]))]) { if (!l.exact || l.kind !== 'power') continue; total++;
       const y = K.invUnitDim(Un[l.output]), xs = Object.entries(l.exponents).map(([n, e]) => { const d = K.invUnitDim(Un[n]); return { name: n, a: parseExp(e), dim: d && d.dim, scale: d && d.scale }; });
       const echo = xs.length === 1 && xs[0].a === 1 && Math.abs(l.constant - 1) < 1e-12 && Un[l.output] === Un[xs[0].name];
-      const r = U.uniqueLaw(y && { dim: y.dim, scale: y.scale }, xs, l.constant, echo), j = J.laws.find(u => u.lab === L.id && u.output === l.output);
-      if (j && j.cls === r.cls && (j.Kform || null) === (r.Kform || null) && (j.by || []).join() === (r.by || []).join()) same++; else diff.push(L.id + '.' + l.output); } }
+      const r = U.uniqueLaw(y && { dim: y.dim, scale: y.scale }, xs, l.constant, echo), j = J.laws.find(u => u.lab === L.id && u.output === l.output && (u.limit || null) === limit);
+      if (j && j.cls === r.cls && (j.Kform || null) === (r.Kform || null) && (j.by || []).join() === (r.by || []).join()) same++; else diff.push(L.id + '.' + l.output + (limit ? ' (' + limit + ')' : '')); } }
   ok('the census is current: re-running the analysis reproduces api/uniqueness.json law for law, and its counts add up', same === total && total === J.counts.laws
     && J.counts.forced + J.counts.free + J.counts.dimensionless + J.counts.units + J.counts.echo + (J.counts.hidden_scale || 0) === J.counts.laws, `${same}/${total} · ${diff.slice(0, 4).join(', ')}`);
 
   /* 4 · the named numbers */
   const want = [['infolab', 'landauer_energy', 'ln 2', 'k_B'], ['he3', 'gap', /^π·e\^−γ/, 'k_B'], ['he3', 'coherence_length', /^e\^γ\/π²/, 'ħ,k_B'], ['qregime', 'casimir_pressure', /^π²\/240/, 'c,ħ'],
-    ['tscale', 'binding_energy', '3/5', 'G'], ['localgroup', 'zero_velocity_mass_no_lambda', 'π²/8', 'G'], ['qregime', 'fermi_temperature', /^\(3π²\)\^\{2\/3\}\/2/, 'ħ,k_B'], ['qregime', 'bec_temperature', /^2π\/ζ\(3\/2\)/, 'ħ,k_B'], ['bb', 'exitance', 'π²/60', 'c,ħ,k_B']];
-  const got = want.map(([lab, out, f, by]) => { const u = J.laws.find(x => x.lab === lab && x.output === out); const fm = u && u.Kform; return [lab + '.' + out, !!(u && u.cls === 'forced' && (typeof f === 'string' ? fm === f : f.test(fm || '')) && u.by.join() === by), fm]; });
-  ok('the named numbers, each forced and each with the constants physics says it contains: ln 2, π·e^−γ, e^γ/π², π²/240, 3/5, π²/8, (3π²)^{2/3}/2, 2π/ζ(3/2)^{2/3}, π²/60',
+    ['tscale', 'binding_energy', '3/5', 'G'], ['localgroup', 'zero_velocity_mass_no_lambda', 'π²/8', 'G'], ['qregime', 'fermi_temperature', /^\(3π²\)\^\{2\/3\}\/2/, 'ħ,k_B', 'slow'], ['qregime', 'bec_temperature', /^2π\/ζ\(3\/2\)/, 'ħ,k_B', 'slow'],
+    ['qregime', 'fermi_temperature', /^\(3π²\)\^\{1\/3\}/, 'c,ħ,k_B', 'light'], ['qregime', 'bec_temperature', /^\(π²\/ζ\(3\)\)\^\{1\/3\}/, 'c,ħ,k_B', 'light'], ['qregime', 'thermal_wavelength', /^π\^\{2\/3\}/, 'c,ħ,k_B', 'light'], ['bb', 'exitance', 'π²/60', 'c,ħ,k_B']];
+  const got = want.map(([lab, out, f, by, limit]) => { const u = J.laws.find(x => x.lab === lab && x.output === out && (x.limit || null) === (limit || null)); const fm = u && u.Kform; return [lab + '.' + out + (limit ? ' (' + limit + ')' : ''), !!(u && u.cls === 'forced' && (typeof f === 'string' ? fm === f : f.test(fm || '')) && u.by.join() === by), fm]; });
+  ok('the named numbers, each forced and each with the constants physics says it contains: ln 2, π·e^−γ, e^γ/π², π²/240, 3/5, π²/8, (3π²)^{2/3}/2 and 2π/ζ(3/2)^{2/3} for slow matter, (3π²)^{1/3}, (π²/ζ(3))^{1/3} and π^{2/3} for a gas as fast as light, π²/60',
     got.every(g => g[1]), got.filter(g => !g[1]).map(g => g[0] + ' → ' + g[2]).join(' ; ') || `${J.counts.forced} forced, ${J.counts.forced_named} named`);
+
+  /* 4b · between the two ends units do not decide. By hand, and against the census */
+  { const Tm = [0, 0, 0, 1], n = [0, -3, 0, 0], m = [1, 0, 0, 0], both = [Tm, n, m, D.c, D.hbar, D.kB], slow = [Tm, n, m, D.hbar, D.kB], light = [Tm, n, D.c, D.hbar, D.kB], g = S => S.length - rankOf(S);
+    const Q = A.laboratories.find(r => r.id === 'qregime') || {}, whole = ((Q.across || {}).laws || []).map(l => l.output), ends = Object.fromEntries((Q.limits || []).map(q => [q.limit, q.laws.map(l => l.output)]));
+    const shared = (ends.slow || []).filter(o => (ends.light || []).includes(o));
+    /* the exact ideal gas at zero temperature: k_B·T_F = √((ħk_F c)² + (mc²)²) − mc², k_F = (3π²n)^{1/3}. One function of x = ħk_F/(mc) carries it from one end to the other */
+    const F = x => x * x / (Math.sqrt(1 + x * x) + 1), slope = x => (Math.log(F(x * 1.001)) - Math.log(F(x / 1.001))) / (2 * Math.log(1.001));
+    ok('BETWEEN TWO FORCED LAWS UNITS LEAVE ONE FUNCTION FREE. By hand: with m and no c, or with c and no m, the Fermi temperature has one group and one possible formula; with both it has two, so the formula is a function of λ_C³n that units cannot give. The census says the same: no power law of the Fermi temperature over the whole domain, one at each end',
+      g(both) === 2 && g(slow) === 1 && g(light) === 1 && !whole.includes('fermi_temperature') && shared.includes('fermi_temperature') && shared.includes('thermal_wavelength') && Math.abs(slope(1e-4) - 2) < 1e-6 && Math.abs(slope(1e4) - 1) < 1e-3 && Math.abs(slope(1) - 1 - Math.SQRT1_2) < 1e-5,
+      `groups ${g(both)}, ${g(slow)}, ${g(light)} · power of k_F: ${slope(1e-4).toFixed(4)} slow, ${slope(1).toFixed(3)} at ħk_F = mc, ${slope(1e4).toFixed(4)} near light · laws at both ends: ${shared.join(', ')}`); }
 
   /* 5 · mutations */
   { const r = U.uniqueLaw({ dim: D.exitance, scale: 1 }, [{ name: 'T', a: 3, dim: D.T, scale: 1 }], 1);
     ok('MUTATION — an exitance ∝ T³ is not consistent with {c, ħ, k_B}; whatever the analysis finds, it is not that set', !(r.by && r.by.join() === 'c,ħ,k_B'), JSON.stringify({ cls: r.cls, by: r.by })); }
   { const hbar10 = 1.054571817e-34, Kc = (Math.PI ** 2 / 240) * hbar10 / hbarX;
     ok('MUTATION — the Casimir number computed with the laboratory\'s ten-digit ħ and no correction is not named at 1e-10; with the correction it is π²/240', !K.invClosedForm(Kc, 1e-10) && /^π²\/240/.test(U.nameK(Kc, 1) || ''), `${Kc.toPrecision(12)} → ${U.nameK(Kc, 1)}`); }
-  { const loose = K.invClosedForm(1.054571817e-34 / hbarX, 1e-10), u = J.laws.find(x => x.lab === 'qregime' && x.output === 'action_ratio');
+  { const loose = K.invClosedForm(1.054571817e-34 / hbarX, 1e-10), u = J.laws.find(x => x.lab === 'qregime' && x.output === 'action_ratio' && x.limit === 'slow');
     ok('MUTATION — the atlas\'s closed-form reader, given 1 − 6.1e-10 (the ten-digit ħ over the exact one), returns a form with a four-digit number; the analysis refuses it and names 1 within the ten-digit ħ',
       !!loose && /\d{4,}/.test(loose) && u && /^1 \(within the ten-digit ħ/.test(u.Kform || ''), `reader alone: ${loose} · analysis: ${u && u.Kform}`); }
 

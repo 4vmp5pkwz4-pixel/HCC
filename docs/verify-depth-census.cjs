@@ -24,6 +24,11 @@
    7.  Every entry carries a kind and a reason of real length.
    8.  A PLANAR entry is a permanent refusal and a PENDING one is a debt that
        names its axis; both are legal, and pending entries must name one.
+   8b. A room built of rods and bodies (v4.453) hands its points to a kit from
+       functions of its own.  The page lists them; this file finds each in the
+       source, reads the third coordinate of every point it gives away, and
+       checks that a listed function exists once and is really called -- a name
+       in a list must not buy anybody an exemption.
    9.  And the documented blindness is REAL: the census cannot see depth that is
        built once at setup, demonstrated on the superconductor whose vortex
        lattice sits at (x, 0.25, z) and whose update loop only breathes it.
@@ -82,15 +87,33 @@ function zWrites(body, naive) {
   for (const m of body.matchAll(/\.position\.z\s*=\s*([^;]+);/g)) z.push(m[1].trim());
   return z;
 }
-function census(naive) {
+/* the body of a function declared at the start of a line, found by name; null if it is not there exactly once */
+function bodyOf(name) {
+  const re = new RegExp('\\nfunction ' + name + '\\s*\\(', 'g'), hits = [...HTML.matchAll(re)]; if (hits.length !== 1) return null;
+  const open = HTML.indexOf('(', hits[0].index); let d = 0, i = open; for (; i < HTML.length; i++) { if (HTML[i] === '(') d++; else if (HTML[i] === ')') { d--; if (d === 0) break; } }
+  const b = HTML.indexOf('{', i), inner = balanced(HTML, b); return inner == null ? null : { at: hits[0].index, text: inner, end: b + inner.length + 2 };
+}
+/* the rooms' layout functions, as the page lists them */
+const LAID = (() => { const a = HTML.indexOf('\nconst HCC_LAID={'); if (a < 0) return {}; const src = balanced(HTML, HTML.indexOf('{', a)) || '', out = {};
+  for (const m of src.matchAll(/(update[A-Za-z0-9_]+):\(\)=>\[([^\]]*)\]/g)) out[m[1]] = m[2].split(',').map(x => x.trim()).filter(Boolean); return out; })();
+/* the third coordinate of every point a layout function hands over: to the kit as [x, y, z], to a vertex as setXYZ(i, x, y, z), to a body as position.set, to a buffer as [k*3+2] */
+function laidZ(text) {
+  const z = zWrites(text, false);
+  for (const m of text.matchAll(/\bK\.(?:put|body|ring|path)\(/g)) for (const a of splitArgs(balanced(text, m.index + m[0].length - 1) || '')) if (a[0] === '[') { const p = splitArgs(a.slice(1, -1)); if (p.length === 3) z.push(p[2]); }
+  for (const m of text.matchAll(/\.setXYZ\(/g)) { const p = splitArgs(balanced(text, m.index + m[0].length - 1) || ''); if (p.length === 4) z.push(p[3]); }
+  return z;
+}
+const varies = v => !LIT.test(v);
+const laidOf = nm => (LAID[nm] || []).flatMap(f => { const b = bodyOf(f); return b ? laidZ(b.text) : []; });
+function census(naive, blind) {
   const rows = [];
   const re = /\nfunction (update[A-Za-z0-9_]*)\s*\(/g; let m;
   while ((m = re.exec(HTML))) {
     let i = HTML.indexOf('{', m.index + m[0].length - 1); if (i < 0) continue;
     let d = 0, j = i;
     for (; j < HTML.length; j++) { const c = HTML[j]; if (c === '{') d++; else if (c === '}') { d--; if (d === 0) { j++; break; } } }
-    const z = zWrites(HTML.slice(i, j), naive);
-    if (z.length) rows.push({ nm: m[1], writes: z.length, varying: z.filter(v => !LIT.test(v)).length });
+    const z = zWrites(HTML.slice(i, j), naive).concat(blind ? [] : laidOf(m[1]));
+    if (z.length) rows.push({ nm: m[1], writes: z.length, varying: z.filter(varies).length });
   }
   return rows;
 }
@@ -150,6 +173,22 @@ ok('a PLANAR entry is a permanent refusal and a PENDING one is a debt that must 
   entries.filter(e => e.kind === 'pending').every(e => /axis:\s*'[^']+'/.test(e.rest)),
   (() => { const p = entries.filter(e => e.kind === 'pending');
     return p.length ? `${p.length} pending, each naming an axis` : 'no pending entries — both that this table opened with were spent'; })());
+
+console.log('\n=== 8b. The rooms that lay their exhibits out in functions of their own ===\n');
+
+{ const all = Object.entries(LAID), bad = [], shallow = [];
+  for (const [u, L] of all) { if (!bodyOf(u)) bad.push(u); for (const f of L) { const b = bodyOf(f); if (!b) { bad.push(f + ' (not found once)'); continue; }
+      /* called somewhere outside its own body, and not only named in the list */
+      const outside = HTML.slice(0, b.at) + HTML.slice(b.end), calls = [...outside.matchAll(new RegExp('\\b' + f + '\\(', 'g'))].length; if (!calls) bad.push(f + ' (never called)'); }
+    if (laidOf(u).filter(varies).length < 1) shallow.push(u); }
+  ok('THE LIST IS NOT AN EXEMPTION. Every function the page lists as laying a room out is found in the source exactly once and is called there; and each listed room gives away third coordinates that are not a constant, by the same rule the census applies to every update function',
+    all.length >= 6 && !bad.length && !shallow.length, bad.length || shallow.length ? 'WRONG: ' + bad.concat(shallow).join(', ') : all.map(([u, L]) => `${u.slice(6)} ${laidOf(u).filter(varies).length} of ${laidOf(u).length} in ${L.length}`).join(' · '));
+  const blind = census(false, true).filter(r => r.varying === 0).map(r => r.nm), named = new Set(entries.map(e => e.nm)), rescued = blind.filter(n => !named.has(n));
+  ok('MUTATION — a census that does not follow them calls a room flat that is drawn in depth: read only through its update function, at least one of the listed rooms would have to be named as flat, which would be false',
+    rescued.length >= 1 && rescued.every(n => LAID[n]) && rescued.every(n => flat.indexOf(n) < 0), `without the layout functions these look flat: ${rescued.join(', ') || 'none'}`);
+  const squashed = rescued[0] && laidOf(rescued[0]).map(() => '0.2');
+  ok('MUTATION — and the same room with every third coordinate it gives away made one number IS flat, so following the functions excuses nobody',
+    !!squashed && squashed.length > 0 && squashed.filter(varies).length === 0, rescued[0] ? `${rescued[0]}: ${squashed.length} coordinates, none varying` : ''); }
 
 console.log('\n=== 9. And the blindness the table documents is real ===\n');
 

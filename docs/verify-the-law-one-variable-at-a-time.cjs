@@ -16,6 +16,9 @@
  *      ω0 — including the two-term (γ² − 2ω0²)/ω0⁴ of the ω² term
  *   3. it finds nothing where there is nothing: noise, and sin(xy), which separates into no
  *      finite basis
+ *   3b. (v4.454) an approximation is not a law: eˣ over a short range is matched to 1e-9 by five
+ *      terms, and what they leave over is a wave and not noise; and a term of order one that a
+ *      domain of twelve decades hides is found near the value a laboratory opens with
  *   4. the first finder gained the negative fractional powers the coefficients need (A^{−1/3})
  *   5. the wiring: HCC_INVARIANTS.separable, the ∂ button in every parameter space, the census
  *   6. MUTATIONS: without the parity basis the mass formula is not found; with the rows
@@ -53,6 +56,17 @@ const ok = (n, c, d) => { if (c) { pass++; console.log('  PASS — ' + n + (d ? 
   const N2 = invSeparable((x, y) => rnd(), { name: 'y', min: 0.1, max: 5 }, { name: 'x', min: 0.1, max: 5 });
   ok('it finds nothing where there is nothing: sin(xy) has no finite separable form, noise has none', N1 === null && N2 === null);
 
+  /* 3b · an approximation is not a law, and a wide domain hides nothing */
+  { const exp = (x, y) => Math.exp(0.46 * y), IN = { name: 'y', min: 0.01, max: 0.2 }, OUT = { name: 'x', min: 0.1, max: 5 };
+    const src = invSeparable.toString(), names = ['invSepBasis', 'invSepSubsets', 'invSepRational', 'invSepCoef', 'invWave', 'invWaves', 'invWorst', 'invLsq'], build = over => new Function(...names, 'return ' + src)(...names.map(n => over[n] || K[n]));
+    const strict = invSeparable(exp, IN, OUT), lax = build({ invWaves: () => false })(exp, IN, OUT);
+    ok('an approximation is not a law: e^{0.46y} on a short range has no finite form and none is given; MUTATION — a finder that does not look at what is left over writes a quotient of polynomials, its Padé approximant, and calls it exact, caught',
+      strict === null && !!lax && lax.complete && (lax.mode === 'basis' ? lax.terms.length >= 3 : lax.num.length + lax.den.length >= 5), lax ? invSepText(lax, 'f') : 'nothing without the rule either');
+    const smith = (x, y) => 2 * y / ((x + 1) ** 2 + y * y), wide = d => ({ min: -1e6, max: 1e6, ...d }), good = invSeparable(smith, wide({ name: 'y', def: 1.1 }), wide({ name: 'x', def: 0.5 })), blind = invSeparable(smith, wide({ name: 'y' }), wide({ name: 'x' }));
+    const one1 = S => S && S.complete ? S.den.join(' ') + ' ' + S.num.join(' ') : '';
+    ok('the 1 in 2y/((x + 1)² + y²) is found on a domain of a million either way because every third point stands near the value the laboratory opens with; MUTATION — with an even grid alone it is lost, caught',
+      /x² \+ 2·x \+ 1(?![.\d])/.test(one1(good)) && !/x² \+ 2·x \+ 1(?![.\d])/.test(one1(blind)), invSepText(good, 'w') + '   |   even grid: ' + (blind ? invSepText(blind, 'w') : 'nothing')); }
+
   /* 4 · the first finder's library */
   ok('the first finder gained the negative fractional powers these coefficients need (x^{−1/3}, x^{−2/3}, x^{−1/2}, x^{−3/2}, 1/x³, 1/x⁴)',
     /add\(n\+'\^\{-1\/3\}',-1\/3,x=>1\/Math\.cbrt\(x\)\)/.test(SRC) && /add\('1\/'\+n\+'⁴',-4,/.test(SRC));
@@ -63,8 +77,8 @@ const ok = (n, c, d) => { if (c) { pass++; console.log('  PASS — ' + n + (d ? 
     && /row\.separable = await race/.test(fs.readFileSync(path.join(__dirname, '..', 'scripts', 'invariants.mjs'), 'utf8')) && /const seps=\(Array\.isArray\(L\.separable\)/.test(SRC));
 
   /* 6 · mutations */
-  { const src = invSeparable.toString(); const noPar = new Function('invSepBasis', 'invSepSubsets', 'invSepRational', 'invSepCoefLaw', 'invLsq', 'invLaws', 'invClosedFormPhys', 'return ' + src)(
-      (i, p) => K.invSepBasis(false, p), K.invSepSubsets, K.invSepRational, K.invSepCoefLaw, K.invLsq, K.invLaws, K.invClosedFormPhys);
+  { const src = invSeparable.toString(); const noPar = new Function('invSepBasis', 'invSepSubsets', 'invSepRational', 'invSepCoef', 'invWave', 'invWaves', 'invWorst', 'invLsq', 'return ' + src)(
+      (i, p) => K.invSepBasis(false, p), K.invSepSubsets, K.invSepRational, K.invSepCoef, K.invWave, K.invWaves, K.invWorst, K.invLsq);
     const M = noPar(BE, { name: 'Z', min: 1, max: 299, integer: true }, { name: 'A', min: 2, max: 300, integer: true });
     ok('MUTATION — without the parity basis (−1)^n the mass formula is not found, caught', !(M && M.complete), M ? (M.mode + ' ' + M.complete) : 'no law'); }
   { const xs = [], per = []; for (const w0 of [0.05, 0.1, 0.3, 1, 3, 10, 20]) { const ys = [], ws = []; for (let k = 0; k < 26; k++) { const w = 0.005 * Math.pow(29.99 / 0.005, (k + .5) / 26); ws.push(w); ys.push(chiW0(w0, w)); }

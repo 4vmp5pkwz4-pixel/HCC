@@ -33,9 +33,9 @@
    6.  The reflex speed: 12.5 metres a second for Jupiter, 9 centimetres for
        the Earth.
    7.  The equilibrium temperature, at both albedo conventions.
-   8.  The habitable zone is FOUR bounds, and Kepler-186 f is outside all of
-       them on a blackbody luminosity while its discoverers place it inside.
-       The flux is what survives that disagreement.
+   8.  The habitable zone is FOUR bounds, and they belong to the star.  By the
+       edges of the Sun Kepler-186 f is outside all of them; by those of its own
+       red dwarf it is inside the strict zone, where its discoverers put it.
    9.  The zone scales as the square root of the luminosity, exactly.
    10. A grazing transit: past b = 1 + Rp/R* there is no transit and a duration
        returned for one would be a fiction.
@@ -159,43 +159,53 @@ ok('the equilibrium temperature is one Stefan-Boltzmann balance and it depends o
 
 console.log('\n=== 8-9. Four bounds, not one ===\n');
 
-/* Kopparapu et al. 2013/2014.  These four are the bounds IN ASTRONOMICAL UNITS for a
-   star of one solar luminosity; the underlying S_eff values are their inverse squares
-   (1.77, 1.05, 0.35, 0.32).  This verifier was first written dividing by them instead
-   of multiplying, which put the "early Mars" bound INSIDE the "recent Venus" one and
-   failed against the atlas -- the atlas was right.  A check that disagrees with the
-   thing it checks has done its job either way, and this is which way it went. */
-const HZ = { recentVenus: 0.75, runaway: 0.97, maxGreen: 1.70, earlyMars: 1.77 };
-const zone = L => { const s = Math.sqrt(L / L_SUN);
-  return { rv: HZ.recentVenus * s, in: HZ.runaway * s, out: HZ.maxGreen * s, em: HZ.earlyMars * s }; };
-const zSun = zone(L_SUN);
+/* Kopparapu et al. 2014, ApJL 787, L29, equation 4 and table 1 for a planet of one Earth mass, copied from
+   the paper.  An edge is the LIGHT a planet receives there, in units of the Earth's sunlight, and it depends
+   on the temperature of the star: S = S0 + aT + bT^2 + cT^3 + dT^4 with T = Teff - 5780 K, stated by its
+   authors for 2600 to 7200 K.  The distance follows, d = sqrt(L / S) astronomical units.  A cool star shines
+   in the infrared, which water and carbon dioxide absorb and air hardly scatters, so its zone begins and ends
+   at less light.  Until v4.453 this file and the atlas both used the four distances of the Sun for every star,
+   and agreed with each other about a planet that both had put on the wrong side of the line. */
+const HZ = { rv:  [1.776, 2.136e-4, 2.533e-8, -1.332e-11, -3.097e-15],
+             in:  [1.107, 1.332e-4, 1.580e-8, -8.308e-12, -1.931e-15],
+             out: [0.356, 6.171e-5, 1.698e-9, -3.198e-12, -5.575e-16],
+             em:  [0.320, 5.547e-5, 1.526e-9, -2.874e-12, -5.011e-16] };
+const light = (k, teff) => HZ[k].reduce((s, a, i) => s + a * Math.pow(teff - 5780, i), 0);
+const zone = (L, teff) => { const z = {}; for (const k in HZ) z[k] = Math.sqrt(L / L_SUN / light(k, teff)); return z; };
+const zSun = zone(L_SUN, 5780);
 ok('the habitable zone is FOUR bounds and the Sun`s run from 0.75 to 1.77 astronomical units. They are ordered — recent Venus inside runaway greenhouse inside maximum greenhouse inside early Mars — and the ORDER is the check, because getting the sense of the criterion backwards inverts it silently. The Earth sits inside all four, which is the only reason the criteria are calibrated where they are. A single boolean called "habitable" would throw all of this away',
   zSun.rv < zSun.in && zSun.in < 1 && 1 < zSun.out && zSun.out < zSun.em
-  && Math.abs(zSun.rv - 0.75) < 1e-9 && Math.abs(zSun.em - 1.77) < 1e-9,
+  && Math.abs(zSun.rv - 0.7504) < 1e-4 && Math.abs(zSun.in - 0.9504) < 1e-4
+  && Math.abs(zSun.out - 1.6760) < 1e-4 && Math.abs(zSun.em - 1.7678) < 1e-4,
   `recent Venus ${zSun.rv.toFixed(4)} · runaway ${zSun.in.toFixed(4)} · max greenhouse ${zSun.out.toFixed(4)} · early Mars ${zSun.em.toFixed(4)} AU`);
 
-/* Kepler-186: R* = 0.523 R_sun, T_eff = 3788 K, M* = 0.544 M_sun, planet f at P = 129.944 d.
-   The semi-major axis is computed from Kepler III rather than taken from the catalogue,
-   which is the same route the atlas takes -- and the catalogue's own 0.432 AU is five per
-   cent away from what its own period and stellar mass imply, which is worth saying out loud. */
+/* Kepler-186: R* = 0.523 R_sun and M* = 0.544 M_sun (Torres et al. 2015), T_eff = 3788 K (Quintana et al. 2014),
+   planet f at P = 129.944 d.  The semi-major axis is computed from Kepler III rather than taken from the
+   catalogue, which is the same route the atlas takes -- and the catalogue's own 0.432 AU is five per cent away
+   from what its own period and stellar mass imply, which is worth saying out loud. */
 const P_KEP = 129.9441 * DAY;
 const aKep = semiMajor(P_KEP, GM_SUN * 0.544) / AU;
 const lKep = lum(0.523 * R_SUN, 3788);
-const L_KEP_PUB = 0.0412;              /* Torres et al. 2015 */
-const zKep = zone(lKep);
+const zKep = zone(lKep, 3788), zWrong = zone(lKep, 5780);
 const fluxKep = (lKep / L_SUN) / (aKep * aKep);
-ok('and KEPLER-186 f is the case that shows why. It is famous as the first Earth-sized planet found in the habitable zone of another star, and on a BLACKBODY luminosity from its radius and effective temperature it sits outside even the optimistic early-Mars bound. That is not a correction to the discovery: a cool M dwarf is not a blackbody, this luminosity is a quarter high against the published one, and the zone edges move as its square root. The FLUX is what survives — 0.30 of Earth`s here against the 0.32 its discoverers measured, agreeing to seven per cent while the boundary verdict flips',
-  aKep > zKep.em && Math.abs(fluxKep - 0.302) < 0.01
-  && lKep / L_SUN / L_KEP_PUB > 1.20 && lKep / L_SUN / L_KEP_PUB < 1.27
+ok('and KEPLER-186 f is the case that shows whose edges they are. It is the first Earth-sized planet found in the habitable zone of another star. By the edges of the Sun it would lie beyond the last of them; its own star is a red dwarf at 3788 K, whose zone ends at 0.26 of the Earth`s sunlight where the Sun`s ends at 0.36, and the planet receives 0.30. It is inside the strict zone, as Quintana et al. wrote and as Torres et al. found with 98.4 per cent',
+  aKep > zKep.in && aKep < zKep.out && aKep > zWrong.em && Math.abs(fluxKep - 0.302) < 0.01
+  && Math.abs(light('out', 3788) - 0.2563) < 1e-4 && Math.abs(light('em', 3788) - 0.2304) < 1e-4
   && Math.abs(aKep / 0.432 - 1) < 0.06,
-  `blackbody L = ${(lKep / L_SUN).toFixed(4)} L_sun against the published ${L_KEP_PUB} — ${(100 * (lKep / L_SUN / L_KEP_PUB - 1)).toFixed(0)}% high · early-Mars edge ${zKep.em.toFixed(4)} AU against a Kepler-III orbit at ${aKep.toFixed(4)} (catalogue says 0.432, ${(100 * Math.abs(aKep / 0.432 - 1)).toFixed(1)}% away) · outside it by ${(100 * (aKep / zKep.em - 1)).toFixed(1)}% · flux ${fluxKep.toFixed(4)} against the published 0.32`);
+  `its own zone runs from ${zKep.in.toFixed(4)} to ${zKep.out.toFixed(4)} AU and the orbit stands at ${aKep.toFixed(4)} (catalogue 0.432, ${(100 * Math.abs(aKep / 0.432 - 1)).toFixed(1)}% away) · by the Sun`+"`"+`s edges the last one would stand at ${zWrong.em.toFixed(4)} · the planet receives ${fluxKep.toFixed(4)} of the Earth`+"`"+`s sunlight, its strict edge is at ${light('out', 3788).toFixed(4)}`);
+
+const lQ = lum(0.472 * R_SUN, 3788) / L_SUN, lT = lum(0.523 * R_SUN, 3755) / L_SUN;
+ok('the luminosity of that star is uncertain because its RADIUS is, not because a red dwarf fails to be a blackbody: the effective temperature is DEFINED by luminosity and radius, so L = 4 pi R^2 sigma T^4 holds for every star. With the radius of Quintana et al., 0.472, it returns their 0.0412 solar luminosities, with that of Torres et al., 0.523, the lower end of their 0.055 (+0.011, -0.006), and the 23 per cent between the two at one temperature are the square of the ratio of the radii',
+  Math.abs(lQ / 0.0412 - 1) < 0.01 && lT > 0.0485 && lT < 0.066
+  && Math.abs(lKep / L_SUN / lQ - Math.pow(0.523 / 0.472, 2)) < 1e-12 && Math.abs(Math.pow(0.523 / 0.472, 2) - 1.228) < 1e-3,
+  `R = 0.472, T = 3788: L = ${lQ.toFixed(4)} against 0.0412 · R = 0.523, T = 3755: L = ${lT.toFixed(4)} against 0.055 (+0.011, -0.006) · (0.523/0.472)^2 = ${Math.pow(0.523 / 0.472, 2).toFixed(4)}`);
 
 ok('the zone scales as the SQUARE ROOT of the luminosity, exactly, because flux falls as the inverse square of distance. Four times the luminosity puts every bound twice as far out — checked over six decades, not at one point, so it is the scaling law and not a coincidence',
   (() => { let worst = 0;
     for (const f of [1e-3, 1e-2, 0.1, 1, 10, 100, 1000]) {
-      worst = Math.max(worst, Math.abs(zone(f * L_SUN).in / (Math.sqrt(f) * zSun.in) - 1)); }
+      worst = Math.max(worst, Math.abs(zone(f * L_SUN, 5780).in / (Math.sqrt(f) * zSun.in) - 1)); }
     return worst < 1e-12; })(),
-  `L × 100 moves the inner edge by ${(zone(100 * L_SUN).in / zSun.in).toFixed(6)}, which must be 10`);
+  `L × 100 moves the inner edge by ${(zone(100 * L_SUN, 5780).in / zSun.in).toFixed(6)}, which must be 10`);
 
 console.log('\n=== 10-13. Where the method stops working ===\n');
 
