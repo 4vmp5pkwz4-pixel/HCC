@@ -221,7 +221,12 @@ const cst = name => grab(new RegExp('const ' + name + '=[^\\n]*\\n'), name);
       near === tot && next === tot && wired, `${near}/${tot} nearest · ${next}/${tot} next · shader and counts ${wired ? '✓' : '✗'}`); }
   /* 16 */
   { const ew = SRC.slice(SRC.indexOf("D.push({id:'ew', anchor:'quark'"), SRC.indexOf("D.push({id:'desert', anchor:'quark'")), de = SRC.slice(SRC.indexOf("D.push({id:'desert', anchor:'quark'"), SRC.indexOf("D.push({id:'probe', anchor:'quark'"));
-    const noPlots = !/PlaneGeometry|SphereGeometry|dscLabel\(/.test(ew + de), hig = /Nv=levelOf\(DSC_PL\.hbcGeVm\/246\.22\), A=dscSmooth\(Nv\+1\.2,Nv-1\.2,N\)/.test(ew);
+    /* v4.451: the electroweak level is built and moved by two functions of its own; what they draw is held number by number in
+       docs/verify-the-electroweak-descent.mjs, here only that it is the same object, at its true scale, turned by the drag */
+    const eb = fn('ewBuild'), et = fn('ewTick'), noPlots = !/PlaneGeometry|dscLabel\(/.test(ew + eb + et) && !/PlaneGeometry|SphereGeometry|dscLabel\(/.test(de);
+    const hig = /D\.push\(\{id:'ew', anchor:'quark', band:EW_BAND, grain:true, build:ewBuild, tick\(f,N,U,dt\)\{ ewTick\(this\.obj,f,N,dt\); \} \}\);/.test(ew)
+      && /L=levelR\(N\), Lm=L\*fit/.test(et) && /g\.scale\.setScalar\(vh\*fit\)/.test(et) && /const r=G\.l\/Lm/.test(et) && /lz=ewReach\(ewMass\('Z'\)\)\/Lm/.test(et)
+      && /const rel=dscDragFrame\(E,0\)/.test(et) && /ewStep\(E\.waves,L,/.test(et) && /dscDragPost\(E\); \}$/.test(et.trim());
     /* v4.389: the lines are in space at their true scale — every point as bright as the couplings at its own distance r = ρ·L,
        a bead on every line at r = ½·10ᵏ m (the sphere the tunnel's ring of diameter 10ᵏ m outlines), turned by the drag only */
     const lines = /fit=Math\.min\(1,asp\*1\.2\), Lm=levelR\(N\)\*fit/.test(de) && /g\.scale\.setScalar\(vh\*fit\)/.test(de)
@@ -233,8 +238,8 @@ const cst = name => grab(new RegExp('const ' + name + '=[^\\n]*\\n'), name);
     const inst = SRC.includes('<div id="dscInst" class="dscInst" hidden></div>') && ['function dscInstDesert(', 'function dscInstEW(', 'function dscInstTick('].every(x => SRC.includes(x)) && /try\{ dscInstTick\(\); \}catch\(e\)\{\}/.test(SRC);
     const L2 = new Function('UC_K', 'DSC', 'levelOf', [grab(/const DSC_PL=\(\(\)=>\{[\s\S]*?\}\)\(\);\n/, 'Planck units'), 'return DSC_PL;'].join('\n'))({ hb: 1.054571817e-34, c: 299792458, lP: 1.616255e-35, mP: 2.176434e-8 }, {}, levelOf);
     const Nv = levelOf(L2.hbcGeVm / 246.22), fwd = Math.abs(L2.hbcGeVm / 246.22 - 8.014e-19) / 8.014e-19 < 1e-3;
-    ok('the object stays: in the electroweak band and the desert the view keeps the quark — the Higgs field’s phase round it, agreeing above ħc/v and free below it, and its three charges’ field lines in space at their true scale, every point as bright as its coupling at its own distance, beads at ½·10ᵏ m on the tunnel’s spheres, turned by the reader’s drag and never by the clock — while the plots (V(|φ|); the running couplings with a cursor at the reader’s rung) live on an instrument in the strip at the top',
-      noPlots && hig && lines && beadRing && inst && fwd && Nv > 79 && Nv < 81, `no plot in the scene ${noPlots ? '✓' : '✗'} · ħc/v = ${(L2.hbcGeVm / 246.22).toExponential(3)} m at N_v = ${Nv.toFixed(2)} · Higgs phases ${hig ? '✓' : '✗'} · field lines at true scale, by α_i(ħc/r), turned by the drag ${lines ? '✓' : '✗'} · beads on the tunnel's spheres ${beadRing ? '✓' : '✗'} · instrument ${inst ? '✓' : '✗'}`); }
+    ok('the object stays: in the electroweak band and the desert the view keeps the quark — its photon lines running on, its Z lines each ending where the vacuum ends it, the reaches of W, Z, Higgs boson and top quark as spheres at ħc/m, the Higgs field’s choice as needles that agree above ħc/v and lose their order below it, and in the desert its three charges’ field lines in space at their true scale, every point as bright as its coupling at its own distance, beads at ½·10ᵏ m on the tunnel’s spheres, turned by the reader’s drag and never by the clock — while the plots (V(|φ|); the running couplings with a cursor at the reader’s rung) live on an instrument in the strip at the top',
+      noPlots && hig && lines && beadRing && inst && fwd && Nv > 79 && Nv < 81, `no plot in the scene ${noPlots ? '✓' : '✗'} · ħc/v = ${(L2.hbcGeVm / 246.22).toExponential(3)} m at N_v = ${Nv.toFixed(2)} · electroweak level at its true scale ${hig ? '✓' : '✗'} · field lines at true scale, by α_i(ħc/r), turned by the drag ${lines ? '✓' : '✗'} · beads on the tunnel's spheres ${beadRing ? '✓' : '✗'} · instrument ${inst ? '✓' : '✗'}`); }
   /* 17 */
   { const G = new Function('PHI', 'levelOf', grab(/const DSC_GATES=\[[\s\S]*?\]\];\n/, 'the gates') + 'return DSC_GATES;')(PHI, levelOf);
     const tun = fn('dscTunnelTick'), bld = fn('dscTunnelBuild'), mv = grab(/const DSC_MOTE_V=`[\s\S]*?`;\n/, 'the motes');

@@ -5,11 +5,11 @@
    exists to prevent; scripts/ci.mjs regenerates it and the build fails if it differs.
 
    declarations: 2556   ·   exported names: 2698
-   extracted physics, sha256 b4d8baa4432f5879ea1808ce721753b0b82df557a30ba14d99c6287d680fcfde */
+   extracted physics, sha256 450df8bd8bd312728be8e78b1abe3b3c4adecf02099d6bbf7013d40391026a00 */
 
-const HCC_VERSION='4.450.0';
+const HCC_VERSION='4.451.0';
 
-const HCC_BUILD='suite-2026.12.22.169';
+const HCC_BUILD='suite-2026.12.23.170';
 
 const HCC_CONSTANTS=Object.freeze({
   version:'SI 2019 exact · CODATA 2022 · IAU 2012 B2 / 2015 B2–B3', 

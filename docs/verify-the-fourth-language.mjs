@@ -110,7 +110,7 @@ const T = makeT(dictJSON.replace(/<\\\//g, '</'));
 {
   const css = between('html:lang(ja){', '}');
   const ok = /--sans:[^;]*'Hiragino Sans'[^;]*'Yu Gothic'[^;]*'Noto Sans JP'/.test(css) && /--serif:[^;]*'Hiragino Mincho ProN'[^;]*'Noto Serif JP'/.test(css)
-    && /--sans:'HCC Greek','Manrope'/.test(css) && /document\.documentElement\.setAttribute\('lang',L\)/.test(src);
+    && /--sans:(?:'HCC Signs',)?'HCC Greek','Manrope'/.test(css) && /document\.documentElement\.setAttribute\('lang',L\)/.test(src);
   check(ok, 'under lang="ja" the page names Japanese faces after its Latin ones, so Han characters take their Japanese forms instead of whatever CJK font a system finds first, while formulas, numbers and Greek keep the atlas’s own faces',
     ok ? 'Hiragino · Yu · Noto JP · IPA in --sans and --serif' : 'font stack missing');
 }
