@@ -18,7 +18,13 @@
  * a doctrinal CHOICE, so its hand exists only because that choice is declared in the
  * file rather than assumed. Three categories, and the instrument states which each is.
  *
- * Measured in a browser: 11 rings drawn, 10 hands, 11 labels all legible, phases
+ * v4.455: EIGHT HANDS, AND EACH FROM ITS OWN DAY. The holes of Stonehenge and the Babylonian sar had been given
+ * the Maya creation date for want of one of their own; nobody records a day on which either stood at its first
+ * place, so both now declare a structure and show no hand. The Mexica bundle, Meton's nineteen years, the Chinese
+ * sixty and the Tibetan rabjung have their own first days. The numbers of all of them are held against a second
+ * engine in docs/verify-the-great-chronometer.mjs.
+ *
+ * Measured in a browser before that: 11 rings drawn, 10 hands, 11 labels all legible, phases
  * published on the bus, and the mahāyuga hand at 1.19 per cent of its turn — which
  * is 5128 years since 3102 BCE, the arithmetic the declared epoch requires.
  */
@@ -37,9 +43,10 @@ const rows = [...tbl.matchAll(/\{id:'([a-z]+)',\s*div:([^,]+),[\s\S]*?phase:'(ep
 ok('eleven traditions are declared, each with the number of divisions its own culture drew',
   rows.length >= 11, rows.map(r => r.id + '/' + r.div).join(' '));
 ok('and each declares whether it can be pointed at NOW, at a DECLARED epoch, or not at all',
-  rows.filter(r => r.phase === 'epoch').length >= 9
+  rows.filter(r => r.phase === 'epoch').length === 7
   && rows.filter(r => r.phase === 'declared').length === 1
-  && rows.filter(r => r.phase === 'structure').length === 1,
+  && rows.filter(r => r.phase === 'structure').length === 3
+  && ['stone', 'babylon', 'jain'].every(id => rows.find(r => r.id === id).phase === 'structure'),
   `${rows.filter(r => r.phase === 'epoch').length} epoch · ${rows.filter(r => r.phase === 'declared').length} declared · `
   + `${rows.filter(r => r.phase === 'structure').length} structure only`);
 
@@ -170,8 +177,8 @@ ok('and the pair is placed exactly tangent — separation equal to the sum of th
   /ga\.position\.set\(M\.x-ra,0,M\.z\); gb\.position\.set\(M\.x\+rb,0,M\.z\);/.test(src),
   'measured on screen: separation 7.4604 against sum of radii 7.4604');
 ok('the two gears COUNTER-rotate, each at one turn per its own count',
-  /M\.ga\.rotation\.y= \(d\/unit\/M\.a\.n\)\*Math\.PI\*2;/.test(src)
-  && /M\.gb\.rotation\.y=-\(d\/unit\/M\.b\.n\)\*Math\.PI\*2;/.test(src),
+  /M\.ga\.rotation\.y= \(d\/M\.a\.n\)\*Math\.PI\*2;/.test(src)
+  && /M\.gb\.rotation\.y=-\(d\/M\.b\.n\)\*Math\.PI\*2;/.test(src),
   'a pair turning the same way would not be a mesh, and the ratio 365:260 is the engagement condition');
 /* ── THIS PINNED A CAPTION, NOT THE COMPUTATION IT NAMES ────────────────────
  * It required the phrase "where they arrive, not what is written on them" in a
@@ -280,9 +287,9 @@ ok('the suns report SCENE-GRAPH visibility under that name, not "on screen"',
    quantities — which neither said, and two numbers under one name is how a reader
    concludes the atlas contradicts itself. */
 ok('each wheel counts from its OWN era where the atlas has one, not from one constant borrowed for all',
-  /const WOT_EPOCHS=Object\.freeze\(\{maya:MAYA_GMT_JDN, haab:MAYA_GMT_JDN, egypt:EGY_NABONASSAR_JDN\}\)/.test(src)
-  && /WOT_EPOCHS\[T\.id\]\?\?MAYA_GMT_JDN/.test(src),
-  'the Maya correlation is the Maya era and nobody else’s');
+  /const WOT_EPOCHS=Object\.freeze\(\{maya:MAYA_GMT_JDN-MAYA_TZOLKIN_ZERO, haab:MAYA_GMT_JDN-MAYA_HAAB_ZERO, aztec:2271152, egypt:EGY_NABONASSAR_JDN, greek:WOT_METON_JDN\}\)/.test(src)
+  && /const WOT_SIXTY=Object\.freeze\(\{chinese:\['chi',4,/.test(src) && !/\?\?MAYA_GMT_JDN/.test(src),
+  'the Maya correlation is the Maya era and nobody else’s, and since v4.455 every hand has a first day of its own');
 
 /* ONE CONSTANT, TWO READERS. The era was a bare literal inside the chronometry
    publish and an origin inside the wheels, which is two authorities for one number
@@ -290,7 +297,7 @@ ok('each wheel counts from its OWN era where the atlas has one, not from one con
 const literalUses = (src.match(/1448638/g) || []).length;
 const commentUses = (src.match(/1448638/g) || []).filter((_, i) => true).length;
 const decl = /const EGY_NABONASSAR_JDN=1448638;/.test(src);
-const chronReads = /chronJDN\(state\.epochDays\)-EGY_NABONASSAR_JDN/.test(src);
+const chronReads = /chronDay\(state\.epochDays\)-EGY_NABONASSAR_JDN/.test(src);
 ok('the Nabonassar era is declared ONCE and read by name at both instruments',
   decl && chronReads && /egypt:EGY_NABONASSAR_JDN/.test(src),
   decl ? (chronReads ? 'chronometry and the wheels read the same named constant'
