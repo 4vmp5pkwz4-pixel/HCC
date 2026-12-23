@@ -34,7 +34,9 @@ export const FAMOUS = [['π·e^−γ (the BCS gap Δ/k_BT_c)', Math.PI * Math.ex
   ['x = 3(1 − e^−x) (Wien, frequency)', 2.8214393721220787], ['γ (Euler)', 0.5772156649015329], ['ln 2', Math.LN2],
   ['(3π²)^{2/3}/2 (the Fermi gas)', Math.pow(3 * Math.PI ** 2, 2 / 3) / 2], ['2π/ζ(3/2)^{2/3} (Bose–Einstein condensation)', 2 * Math.PI / Math.pow(2.6123753486854883, 2 / 3)],
   ['2x_W⁵/((2π)⁴(e^{x_W} − 1)) (the peak of Planck\'s spectrum)', 2 * 4.965114231744276 ** 5 / ((2 * Math.PI) ** 4 * Math.expm1(4.965114231744276))],
-  ['e^γ/π² (the BCS coherence length)', Math.exp(0.5772156649015329) / Math.PI ** 2], ['3^{−1/4} (the triangular vortex lattice)', Math.pow(3, -0.25)]];
+  ['e^γ/π² (the BCS coherence length)', Math.exp(0.5772156649015329) / Math.PI ** 2], ['3^{−1/4} (the triangular vortex lattice)', Math.pow(3, -0.25)],
+  /* the same three laws at the other end, where every energy is far above mc² and c takes the place of the mass (v4.454) */
+  ['(3π²)^{1/3} (the Fermi gas as fast as light)', Math.cbrt(3 * Math.PI ** 2)], ['(π²/ζ(3))^{1/3} (condensation without mass)', Math.cbrt(Math.PI ** 2 / 1.2020569031595942)], ['π^{2/3} (the thermal cell of light)', Math.pow(Math.PI, 2 / 3)]];
 const HBAR10 = 1.054571817e-34, HBARX = 6.62607015e-34 / (2 * Math.PI);
 /* the looser pass is kept only for SIMPLE forms — no number of three digits — so it cannot dress a
    rounding error as 2143/22π⁴ */
@@ -93,11 +95,12 @@ export function uniqueLaw(y, xs, C, echo) {
 if (import.meta.url === `file://${process.argv[1]}`) {
   const byId = new Map(M.instruments.map(i => [i.id, i])), out = [];
   for (const L of A.laboratories) { const I = byId.get(L.id); if (!I) continue; const U = {}; for (const f of (I.inputs || [])) U[f.name] = f.unit; for (const o of (I.outputs || [])) U[o.name] = o.unit;
-    for (const l of ((L.across || {}).laws || [])) { if (!l.exact || l.kind !== 'power') continue;
+    /* a law of the whole domain, or a law inside a limit the laboratory names: the second carries the name of its limit */
+    for (const [l, limit] of [...((L.across || {}).laws || []).map(l => [l, null]), ...(L.limits || []).flatMap(q => (q.laws || []).map(l => [l, q.limit]))]) { if (!l.exact || l.kind !== 'power') continue;
       const y = K.invUnitDim(U[l.output]), xs = Object.entries(l.exponents).map(([n, e]) => { const d = K.invUnitDim(U[n]); return { name: n, a: parseExp(e), dim: d && d.dim, scale: d && d.scale }; });
       const echo = xs.length === 1 && xs[0].a === 1 && Math.abs(l.constant - 1) < 1e-12 && U[l.output] === U[xs[0].name];
       const r = uniqueLaw(y && { dim: y.dim, scale: y.scale }, xs, l.constant, echo);
-      out.push({ lab: L.id, output: l.output, law: l.law, units: { [l.output]: U[l.output], ...Object.fromEntries(xs.map(x => [x.name, U[x.name]])) }, ...r }); } }
+      out.push({ lab: L.id, output: l.output, ...(limit ? { limit } : {}), law: l.law, units: { [l.output]: U[l.output], ...Object.fromEntries(xs.map(x => [x.name, U[x.name]])) }, ...r }); } }
   const cnt = k => out.filter(o => o.cls === k).length;
   const res = { schema: 'hcc.uniqueness/1', version: identity.version, build: identity.build,
     method: 'Buckingham π over the law\'s output, the inputs it uses and the smallest subset of {G, c, ħ, k_B, m_e, m_p} admitting a dimensionless group; exactly one group ⇒ the formula is forced by units and the remaining pure number is named to 1e-7',

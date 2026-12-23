@@ -52,10 +52,12 @@ ok('THE SWEEP RESTORES THROUGH THEM AND CHECKS THAT IT DID: saved through the ge
     `screen radius at 3.09 rad ${rA(3.09).toFixed(0)} units · at ${chiA} rad ${rA(chiA).toFixed(2)} · camera ${cam.toFixed(1)} units from the centre`);
 
   /* and a screen that projects round everything is a horizon, not a wall */
-  const op = r => 0.3 * Math.min(1, Math.pow(k * RU / r, 2)), rb = rB(chiB);
-  ok('AND A SCREEN THAT PROJECTS ROUND EVERYTHING IS A HORIZON, NOT A WALL: cap B, round the projection\'s own pole, is a sphere of radius ' + rb.toFixed(1) + ' round the whole scene with the camera just outside it, and at the caps\' 0.3 it laid two pale layers over everything; a screen larger than the carrier\'s equator sphere (0.8·RU) is drawn as faint as it is large',
-    /mesh\.material\.opacity=0\.3\*Math\.min\(1,Math\.pow\(RU\*0\.8\/r,2\)\);/.test(SRC) && rb > k * RU && rb < cam && op(rb) < 0.08 && op(rA(chiA)) === 0.3,
-    `cap B radius ${rb.toFixed(2)} (camera at ${cam.toFixed(1)}) → opacity ${op(rb).toFixed(3)} instead of 0.3 · cap A radius ${rA(chiA).toFixed(2)} keeps 0.3`); }
+  /* v4.453: a screen is a pane with a grid of hairs. Its opacity is (film + 0.7·hair)·uOp, and uOp is the factor of its size, so film and hairs fade together */
+  const caps = [...SRC.matchAll(/O\.cap([AB])=glass\([^;]*?,([\d.]+),([\d.]+)\);/g)].map(m => ({ cap: m[1], line: +m[2], film: +m[3] })), whole = /float o=clamp\(f\+line\*0\.7,0\.0,0\.92\)\*uOp;/.test(SRC) && /f=uBase\+0\.55\*k2\*k2;/.test(SRC);
+  const fade = r => Math.min(1, Math.pow(k * RU / r, 2)), rb = rB(chiB), film = caps.length === 2 ? caps[1].film * fade(rb) : 1, hair = caps.length === 2 ? 0.7 * caps[1].line * fade(rb) : 1;
+  ok('AND A SCREEN THAT PROJECTS ROUND EVERYTHING IS A HORIZON, NOT A WALL: cap B, round the projection\'s own pole, is a sphere of radius ' + rb.toFixed(1) + ' round the whole scene with the camera just outside it, and at full strength it laid two pale layers over everything; a screen larger than the carrier\'s equator sphere (0.8·RU) is drawn as faint as it is large, its film and its hairs alike',
+    /mesh\.material\.uniforms\.uOp\.value=Math\.min\(1,Math\.pow\(RU\*0\.8\/r,2\)\);/.test(SRC) && whole && caps.length === 2 && rb > k * RU && rb < cam && 2 * film < 0.05 && hair < 0.08 && fade(rA(chiA)) === 1,
+    `cap B radius ${rb.toFixed(2)} (camera at ${cam.toFixed(1)}) → factor ${fade(rb).toFixed(3)}: film ${film.toFixed(3)} instead of ${(caps[1] || {}).film}, hairs ${hair.toFixed(3)} instead of ${(0.7 * (caps[1] || {}).line).toFixed(3)} · cap A radius ${rA(chiA).toFixed(2)} keeps them whole`); }
 
 console.log(`\n  ${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

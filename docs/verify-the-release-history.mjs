@@ -70,5 +70,12 @@ const ver = (src.match(/const HCC_VERSION='([^']+)'/) || [])[1];
   const quick = rd('scripts/run-quick-verifiers.mjs').split('docs/verify-the-release-history.mjs').length - 1 === 2;
   check(menu && mark && api && quick, 'it is reachable from the menu, from the version in the title bar and through HCC_HISTORY, and the quick suite runs this file', `menu ${menu} · title bar ${mark} · api ${api} · quick ${quick}`); }
 
+/* 8 */
+{ const T = JSON.parse(rd('data/release-titles.json')), minor = v => String(v).split('.').slice(0, 2).join('.'), last = H.merged.slice(-6).filter(e => e.v), whole = t => t && ['en', 'ru', 'de', 'ja'].every(l => t[l] && t[l].length > 12) && /[а-яё]/i.test(t.ru) && /[ぁ-んァ-ン一-龯]/.test(t.ja);
+  const named = t => last.filter(e => whole(t[minor(e.v)])).length, less = { ...T }; delete less[minor(last[last.length - 1].v)];
+  check(named(T) === last.length && whole(T[minor(C.version)]) && named(less) < last.length && /function hccHistTitle\(title,v\)/.test(src) && src.includes('<div>${esc(hccHistTitle(title,v))}</div>'),
+    'the newest releases are called what the atlas called them, in the reader’s language: a pull request has only its English title. MUTATION — one release without its four titles is caught',
+    `${last.map(e => e.v).join(', ')} · ${Object.keys(T).length} releases with a title in four languages`); }
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

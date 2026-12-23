@@ -35,9 +35,12 @@ const H = JSON.parse(fs.readFileSync(J, 'utf8')), C = JSON.parse(fs.readFileSync
 /* the version is re-read from the title every time, so a better reading applies without a new fetch */
 for (const e of H.merged) e.v = versionOf(e.title); for (const e of H.open) e.v = versionOf(e.title);
 if (!process.argv.includes('--check')) fs.writeFileSync(J, JSON.stringify(H, null, 1) + '\n');
+/* what a release was called when it came out, in four languages (v4.454): a pull request knows only the English. The release being built adds its own line */
+const TF = path.join(ROOT, 'data/release-titles.json'), TITLES = fs.existsSync(TF) ? JSON.parse(fs.readFileSync(TF, 'utf8')) : {}, minor = v => String(v).split('.').slice(0, 2).join('.');
+TITLES[minor(C.version)] = C.title; if (!process.argv.includes('--check')) fs.writeFileSync(TF, JSON.stringify(TITLES, null, 1) + '\n');
 /* compact for the page: [number, merged ISO date (day), title, version|null]; open: [number, created day, title, draft] */
 const FEED = fs.existsSync(path.join(ROOT, 'data/research-feed.json')) ? JSON.parse(fs.readFileSync(path.join(ROOT, 'data/research-feed.json'), 'utf8')) : null;
-const D = { repo: H.repository, fetched: H.fetched_at.slice(0, 10), current: C,
+const D = { repo: H.repository, fetched: H.fetched_at.slice(0, 10), current: C, titles: TITLES,
   feed: FEED ? { archive: FEED.archive, commit: FEED.commit, asOf: FEED.catalogue_as_of, authorship: FEED.authorship,
     items: FEED.items.map(x => [x.date, x.title, x.id, x.verification, x.novelty, x.link, x.scope, ...(x.publication && x.publication.doi ? [{ doi: x.publication.doi, v: x.publication.version }] : [])]) } : null,
   merged: H.merged.map(e => [e.n, e.at.slice(0, 10), e.title, e.v]), open: H.open.map(e => [e.n, e.at.slice(0, 10), e.title, e.draft ? 1 : 0]) };
