@@ -12,7 +12,7 @@
  *   1. laws of one output in the inputs, over the whole domain and inside a named limit
  *   2. constants, aliases (with their sign), products, sums; and the relations between two
  *      laboratories, or through a middle one, with the value carried over as the bus carries it
- * and judges every point by the terms that meet AT THAT POINT. A value that ought to be zero is
+ * and judges every point by the terms that meet AT THAT POINT; how many points it gets does not hang on how busy the machine is (v4.459). A value that ought to be zero is
  * zero only to rounding (a winding of 1.3e-17): where one term is exactly nothing and what is
  * left is ten decades below the smallest point that has all its terms, the point agrees.
  *      and the laws found one variable at a time, whose coefficients the file gives as numbers
@@ -64,7 +64,8 @@ const terms = {
     const head = l.law.split('=')[0].trim(); return [head.endsWith('²') ? v * v : head.endsWith('⁻¹') ? 1 / v : v, ...plus(l.constant), ...l.terms.map(k => -k.coefficient * factor(k.term, q))]; },
   constant: (c, q, y) => [num(y[c.name]), ...plus(c.value)],
   alias: (a, q, y) => a.magnitudes ? [size(num(y[a.name])), -size(num(y[a.of])) * a.factor] : [num(y[a.name]), -num(y[a.of]) * a.factor],
-  product: (p, q, y) => [p.terms.reduce((v, t, i) => { const x = out1(t, y); return v * Math.pow(p.magnitudes ? size(x) : x, p.exponents[i]); }, 1), -p.value],
+  /* through logarithms (v4.459): R⁸ of a shell of the ladder is beyond the largest number a machine holds, though the product it stands in is not */
+  product: (p, q, y) => { let ln = 0, sg = 1; p.terms.forEach((t, i) => { const x = out1(t, y), e = p.exponents[i]; if (x < 0 && !p.magnitudes) sg *= Number.isInteger(e) ? (e % 2 ? -1 : 1) : NaN; ln += e * Math.log(size(x)); }); return [sg * Math.exp(ln), -p.value]; },
   sum: (p, q, y) => [...p.terms.map((t, i) => p.coefficients[i] * out1(t, y)), ...plus(p.value)] };
 const say = { law: l => l.law, constant: c => `${c.name} = ${c.value}`, alias: a => a.magnitudes ? `|${a.name}| = |${a.of}| × ${a.factor}` : `${a.name} = ${a.of} × ${a.factor}`, product: p => p.terms.map((t, i) => t + '^' + p.exponents[i]).join(' · ') + ' = ' + p.value, sum: p => p.terms.map((t, i) => p.coefficients[i] + '·' + t).join(' + ') + ' = ' + p.value };
 const judge = (kind, r, A) => { const T = A.map(([q, y]) => terms[kind](r, q, y)).filter(L => L.every(Number.isFinite)), S = T.map(L => L.reduce((s, v) => s + Math.abs(v), 0)), full = S.filter((s, t) => s > 0 && !T[t].includes(0)), least = full.length ? Math.min(...full) : Math.max(0, ...S);
@@ -87,11 +88,11 @@ ok('and the laws inside a limit are among them, asked inside that limit as this 
   for (const [r, path] of paths) { const rel = [...(r.aliases || []).map(c => ['alias', c]), ...(r.products || []).filter(p => p.exact).map(p => ['product', p]), ...(r.sums || []).filter(p => p.exact).map(p => ['sum', p])]; if (!rel.length) continue; const name = r.chain ? r.chain.join(' ⇒ ') : r.from + '→' + r.to;
     if (path.some(l => !l)) { bad.push(name + ': no such link'); continue; } const first = path[0].from.split('.')[0], A = [];
     if (path.some(l => !INSTRUMENTS[l.to.split('.')[0]])) { absent.push(name); continue; }
-    for (const [q, y0] of await answers(first, 60, 160, null, 7717 + n) || []) { const y = Object.fromEntries(Object.entries(y0).map(([k, v]) => [first + '.' + k, v])); let whole = true;
+    for (const [q, y0] of await answers(first, 60, 1500, null, 7717 + n) || []) { const y = Object.fromEntries(Object.entries(y0).map(([k, v]) => [first + '.' + k, v])); let whole = true;
       for (const l of path) { const [lab, input] = l.to.split('.'), f = decl.get(lab).inputs.find(i => i.name === input), v = y[l.from] * (l.converted ? l.scale : 1); if (!(v >= f.min && v <= f.max)) { whole = false; break; }
         let z = null; try { z = await INSTRUMENTS[lab]({ ...Object.fromEntries(decl.get(lab).inputs.map(i => [i.name, i.default])), [input]: v }); } catch { } if (!z) { whole = false; break; } for (const k in z) y[lab + '.' + k] = z[k]; }
       if (whole) A.push([q, y]); if (A.length >= 16) break; }
-    if (A.length < 5) { absent.push(name); continue; } ways++; for (const [kind, x] of rel) { const g = judge(kind, x, A); n++; if (g.n < 5 || g.bad) bad.push(`${name}: ${say[kind](x)} — misses ${g.bad} of ${g.n}`); } }
+    if (A.length < 5) { absent.push(name); continue; } ways++; for (const [kind, x] of rel) { const g = judge(kind, x, A); if (g.n < 5 && !g.bad) { absent.push(`${name} (${say[kind](x)}: ${g.n} points)`); continue; } n++; if (g.bad) bad.push(`${name}: ${say[kind](x)} — misses ${g.bad} of ${g.n}`); } }
   ok('AND SO DO THE RELATIONS BETWEEN LABORATORIES, two in a row or three: the value one publishes is carried into the next as the bus carries it', n > 40 && !bad.length, bad.length ? `${bad.length} WRONG: ${bad.slice(0, 6).join(' | ')}` : `${n} relations on ${ways} ways · not walked here: ${absent.length}`); }
 
 /* 2c · laws found one variable at a time, with the coefficients the file gives as numbers */

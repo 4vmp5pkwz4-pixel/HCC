@@ -11,6 +11,7 @@ import { CORE, LABS } from '../core/index.mjs';
    that the count agrees across all three of them. */
 import { TOOLS } from '../server/server.mjs';
 const TOOL_NAMES = TOOLS.map(t => t.name).sort();
+const RELEASE = JSON.parse(readFileSync(new URL('../version.json', import.meta.url), 'utf8'));
 
 let pass = 0, fail = 0;
 const ok = (t, c, d = '') => { c ? pass++ : fail++; console.log(`${c ? '  PASS' : '  FAIL'} — ${t}${d ? '\n         ' + d : ''}`); };
@@ -132,8 +133,9 @@ console.log('\n=== 2. Statuses are load-bearing ===\n');
     + `${ms.body.measurements.liveness.views.length} views`);
 
   ok('every artifact reports its own release stamp, so a DATED measurement cannot be read as a fresh one',
-    Object.values(ms.body.artifacts).every(a => 'measured_on_this_release' in a)
-    && Object.values(ms.body.artifacts).some(a => a.measured_on_this_release === false),
+    /* fresh exactly when its own stamp is the stamp of this release: it used to ask that at least one of them be dated,
+       and so failed on the releases that had measured all of them anew */
+    Object.values(ms.body.artifacts).every(a => a.measured_on_this_release === (a.version === RELEASE.version && a.build === RELEASE.build)),
     Object.entries(ms.body.artifacts).map(([k, a]) =>
       k + (a.measured_on_this_release ? '' : ' (DATED ' + a.version + ')')).join(' · '));
 

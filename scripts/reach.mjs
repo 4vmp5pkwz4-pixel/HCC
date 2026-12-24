@@ -114,8 +114,9 @@ const text = JSON.stringify(doc, null, 1) + '\n';
 
 if (CHECK) {
   if (!existsSync(OUT)) { console.error('api/reach.json is missing.'); process.exit(1); }
-  const prev = readFileSync(OUT, 'utf8');
-  if (prev !== text) { console.error('api/reach.json disagrees with the two artifacts it is composed from.'); process.exit(1); }
+  /* build-api.mjs stamps the file afterwards with the release it was measured on; the stamp is not composed here and is left out */
+  const own = t => { const o = JSON.parse(t); for (const k of ['measured_release', 'current_release', 'measured_on_this_release', 'stale', 'release_lag']) delete o[k]; return JSON.stringify(o); };
+  if (own(readFileSync(OUT, 'utf8')) !== own(text)) { console.error('api/reach.json disagrees with the two artifacts it is composed from.'); process.exit(1); }
   console.log(`api/reach.json matches its two sources (${chains.length} chains).`);
   process.exit(0);
 }
