@@ -32,8 +32,13 @@ const ROOT = path.join(__dirname, '..');
 let pass = 0, fail = 0;
 function ok(t, c, d) { (c ? pass++ : fail++); console.log(`${c ? '  PASS' : '  FAIL'} — ${t}`); if (d) console.log(`         ${d}`); }
 
-const verifiers = fs.readdirSync(path.join(ROOT, 'docs')).filter(f => /^verify-.*\.cjs$/.test(f)).sort();
-const body = f => fs.readFileSync(path.join(ROOT, 'docs', f), 'utf8');
+/* THE COUNT HAD STOPPED AT ONE KIND OF FILE (v4.460). Since the end of October 2026 every new verifier has been a module, .mjs,
+   and this file looked at .cjs alone. It named eight published files that nobody read: modules were reading three of them, the
+   unit tests another three, and two were truly unread. Those two have a check of their own now, the published schema and sources. */
+const verifiers = fs.readdirSync(path.join(ROOT, 'docs')).filter(f => /^verify-.*\.[cm]js$/.test(f)).sort();
+/* the unit tests are readers too: npm test runs them on every change, and three of the published files are opened only there */
+const tests = fs.readdirSync(path.join(ROOT, 'test')).filter(f => /\.test\.mjs$/.test(f)).sort();
+const body = f => fs.readFileSync(path.join(ROOT, tests.includes(f) ? 'test' : 'docs', f), 'utf8');
 const readsAtlas = s => /extracted\.mjs|core\/atlas|'core'/.test(s) || /index\.html/.test(s)
   || /api\/[a-z-]+\.json/.test(s) || /'api'/.test(s) || /artifacts\//.test(s) || /'artifacts'/.test(s);
 
@@ -41,16 +46,16 @@ const reading = verifiers.filter(f => readsAtlas(body(f)));
 const selfContained = verifiers.filter(f => !readsAtlas(body(f)));
 
 const artifacts = fs.readdirSync(path.join(ROOT, 'api')).filter(f => f.endsWith('.json'));
-const watchedBy = a => verifiers.filter(f => { const s = body(f); const base = a.replace(/\.json$/, '');
-  return s.includes('api/' + a) || (/'api'/.test(s) && s.includes(a)) || s.includes("'" + base + ".json'"); });
+const watchedBy = a => verifiers.concat(tests).filter(f => { const s = body(f); const base = a.replace(/\.json$/, '');
+  return s.includes('api/' + a) || (/'api'/.test(s) && s.includes(a)) || s.includes("'" + base + ".json'") || (/'\.\.\/api\/'/.test(s) && s.includes(a)); });
 const ciSrc = fs.readFileSync(path.join(ROOT, 'scripts', 'ci.mjs'), 'utf8')
   + fs.readFileSync(path.join(ROOT, '.github', 'workflows', 'core.yml'), 'utf8');
 const reproduced = a => ciSrc.includes(a) || ciSrc.includes(a.replace(/\.json$/, ''));
 
 console.log('\n=== 1-3. How many verifiers can see the atlas at all ===\n');
 
-ok('there are verifiers, and the suite finds them the way ci.mjs does — every file matching docs/verify-*.cjs',
-  verifiers.length >= 80, `${verifiers.length} verifiers`);
+ok('there are verifiers of both kinds, the scripts and the modules, and both are counted',
+  verifiers.filter(f => f.endsWith('.cjs')).length >= 80 && verifiers.filter(f => f.endsWith('.mjs')).length >= 80, `${verifiers.length} verifiers, ${verifiers.filter(f => f.endsWith('.mjs')).length} of them modules`);
 
 /* ── AND THIS CLAUSE MADE THE MISTAKE IT WARNS ABOUT SIX LINES LOWER ─────────
    It required selfContained.length > reading.length -- "most of them never read

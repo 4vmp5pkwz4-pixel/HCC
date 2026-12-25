@@ -64,7 +64,7 @@ const ok=(label,cond,detail='')=>{assert.ok(cond,label+(detail?` — ${detail}`:
   ok('the exact edge is labelled as exact, not merely labelled',
      /c\.exact\s*\?\s*`\$\{c\.nA\}:\$\{c\.nB\} exact`/.test(html));
   ok('and an exact edge is always labelled, never dropped by the tightness threshold',
-     /if\(c\.exact\|\|tight>0\.55\)/.test(html));
+     /if\(c\.exact\|\|constructed\|\|surprising\)\{/.test(html));
 
   /* the panel counts the edges rather than repeating a number from prose */
   ok('the panel census is counted off the drawn edges, in all four classes',
@@ -108,13 +108,16 @@ const ok=(label,cond,detail='')=>{assert.ok(cond,label+(detail?` — ${detail}`:
     let actual;
     try{ actual=Function(...Object.keys(kernelScope),`return (${expr});`)(...Object.values(kernelScope)); }
     catch(e){ actual=NaN; }
-    const claimed=d.times*K.CYC_SYNODIC;
+    /* the cycle it is built FROM is part of the declaration: the Metonic cycle is nineteen years and not nineteen months (v4.461) */
+    const base={moon:K.CYC_SYNODIC,year:K.CYC_TROPICAL_Y}[d.from];
+    assert.ok(base>0,`the ${d.key} entry is built from "${d.from}", a period this check does not know`);
+    const claimed=d.times*base;
     ok(`the declaration "${d.key} = ${d.times}× ${d.from}" matches the arithmetic the atlas runs (${expr})`,
        Number.isFinite(actual) && Math.abs(actual-claimed) < 1e-9,
        `atlas computes ${Number(actual).toFixed(6)} d · the declaration claims ${claimed.toFixed(6)} d`);
 
     /* and, given it matches, the ratio terminates — which is WHY it is a tautology */
-    const c=cycleCommensurability({days:actual},{days:K.CYC_SYNODIC});
+    const c=cycleCommensurability({days:actual},{days:base});
     ok(`and one ${d.key} therefore terminates at exactly ${d.times} ${d.from}, carrying no information`,
        c.exact===true && c.nA===1 && c.nB===d.times, `${c.nA}:${c.nB} · stopped=${c.stopped}`);
   }

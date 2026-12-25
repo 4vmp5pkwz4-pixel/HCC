@@ -50,12 +50,14 @@ ok('the existing context rail carries the passport without adding another overla
   (src.match(/id="ctxScale"/g)||[]).length===1
   && !/id="scalePassport"|scalePassportPanel/.test(src)
   && /const passport=hccScalePassport\(\);/.test(src)
-  && /scaleEl\.textContent=passport\.compact/.test(src)
-  && /rail\.setAttribute\('aria-label',/.test(src));
+  && /hccTxt\(scaleEl,passport\.compact\)/.test(src)
+  && /hccAttr\(rail,'aria-label',/.test(src)
+  && /function hccTxt\(el,v\)\{[^}]*el\.textContent=v; \}/.test(src)
+  && /function hccAttr\(el,n,v\)\{[^}]*el\.setAttribute\(n,v\); \}/.test(src));
 
 ok('compact rail text remains bounded while full semantics stay machine/screen-reader accessible',
-  /scaleEl\.title=passport\.detail/.test(src)
-  && /scaleEl\.dataset\.scaleKind=passport\.kind/.test(src)
+  /hccTitle\(scaleEl,passport\.detail\)/.test(src)
+  && /hccData\(scaleEl,'scaleKind',passport\.kind\)/.test(src)
   && /Scale passport/.test(src));
 
 console.log(`\nscale passport: ${pass} passed, ${fail} failed`);

@@ -8,7 +8,7 @@
         base rate, each detector's lift, and its hypergeometric tail — the last against an exact rational computation in BigInt;
      5. the declared graph's own link prediction (Adamic–Adar, each declared edge left out in turn) is recomputed;
      6. the constants it binds are the same irrational numbers in both laboratories, and every rational exponent in the atlas has a
-        denominator of at most four;
+        denominator of at most four, but for a dipole that holds off a wind or equals the light (one in six, v4.460);
      7. the laboratory is wired into the page, its instrument answers with the counts of the file at its defaults, and the layout
         puts tied laboratories nearer than random ones.
    What is NOT checked here: that any tie is physics. The file says which ties agree with what was declared and how far from chance
@@ -89,10 +89,12 @@ const pageMath = (() => { const a = src.indexOf('/* ═══ MLW-MATH-BEGIN'), 
   const fin = (o, rx) => Object.entries(o).filter(([k, v]) => rx.test(k) && typeof v === 'number').map(([k, v]) => v);
   const D = Math.sqrt(Math.sqrt(5) * phi), dz = fin(az, /total_quantum_dimension/), da = fin(an, /^D_total$/), dt = fin(an, /^d_tau$/), gr = fin(qc, /^golden_ratio$/);
   const consts = J.classes.filter(c => c.detector === 'constant'), irr = consts.every(c => !/^keeps [−-]?\d+(\/\d+)?$/.test(c.label));
+  /* the one exception (v4.460): the pressure of a dipole falls with the sixth power of the distance, so the wall it holds and the radius where it equals the light go as the power −1/6; measured here at two points of this file's choosing */
+  const slope = (out, inp, a, b) => Math.log(run('fieldeven', { [inp]: b })[out] / run('fieldeven', { [inp]: a })[out]) / Math.log(b / a), sixth = [slope('fieldeven_wall', 'fieldeven_push', 3e-9, 7e-7), slope('fieldeven_radius', 'fieldeven_light', 900, 5.3e4)];
   const dens = J.exponent_denominators, maxDen = Math.max(...Object.keys(dens).filter(k => k !== 'irrational').map(Number));
   const ok = Math.abs(D - Math.sqrt(2 + phi)) < 1e-15 && dz.length && da.length && Math.abs(dz[0] - D) < 1e-12 && Math.abs(da[0] - D) < 1e-12 && dt.length && gr.length && Math.abs(dt[0] - phi) < 1e-12 && Math.abs(gr[0] - phi) < 1e-12
-    && irr && consts.length >= 3 && maxDen <= 4 && src.includes('every rational exponent in the atlas has a denominator of at most four');
-  check(ok, 'the constants it binds are the same irrational numbers computed twice: the Fibonacci-anyon total quantum dimension √(√5·φ) = √(2 + φ) in the anyon zoo and in the anyon instrument of the Hopf laboratory; the quantum dimension d_τ = φ there and the inflation factor φ of the quasicrystal — the fusion rule τ × τ = 1 + τ and the substitution a → ab, b → a share one matrix; and among every exact power law of the atlas no exponent has a denominator above four, though twelve were allowed',
+    && irr && consts.length >= 3 && src.includes('every rational exponent in the atlas has a denominator of at most four, with one exception since v4.460') && maxDen === 6 && sixth.length === dens[6] && sixth.every(p => Math.abs(p + 1 / 6) < 1e-12);
+  check(ok, 'the constants it binds are the same irrational numbers computed twice: the Fibonacci-anyon total quantum dimension √(√5·φ) = √(2 + φ) in the anyon zoo and in the anyon instrument of the Hopf laboratory; the quantum dimension d_τ = φ there and the inflation factor φ of the quasicrystal — the fusion rule τ × τ = 1 + τ and the substitution a → ab, b → a share one matrix; and among every exact power law of the atlas no exponent has a denominator above four, though twelve were allowed, but the two of a dipole that holds off a wind or equals the light: its pressure falls with the sixth power of the distance',
     `D = ${dz[0]} = ${da[0]} = √(2 + φ) · d_τ = ${dt[0]} · qcrys φ = ${gr[0]} · ${consts.length} constant classes, all irrational · denominators ${Object.entries(dens).map(([k, v]) => k + ':' + v).join(' ')}`); }
 
 { const miss = ["{id:'metalaws', category:'inv'", "id:'metalaws', world:'s3', lab:'metalaws'", "mlwGroup.visible = (v==='metalaws');", "if(v==='metalaws'&&!mlwObjs){ mlwSetup(); }", "else if(V==='metalaws') body = mlwPanelHTML();",
