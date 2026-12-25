@@ -111,18 +111,19 @@ ok('SO THE SWEEP MEASURED CORRECTLY AND THE ARTIFACT REPORTS IT WRONGLY. A one-a
 console.log('\n=== 7-8. A second way the same artifact is wrong ===\n');
 
 /* Driven from the live API in one browser session, the twenty-five were sorted:
-   three are silenced by a co-input's default, one is not dead at all, and the
+   three were silenced by a co-input's default, one is not dead at all, and the
    rest did not revive at the one alternative co-point each was tried at —
    which is a statement about the test's reach and not a certificate. */
 
-ok('THREE OF THE TWENTY-FIVE ARE SILENCED RATHER THAN DEAD, each by a specific co-input whose default switches it off, and the culprit is named rather than guessed: giant_brightening by giant_window_fraction, skyrmion separation by its soliton count, and the scale panorama\'s drive by its coupling. Sixteen more did not revive at the one alternative co-point each was offered, which bounds the test rather than clearing them',
+ok('SOME OF THE DEAD ARE SILENCED RATHER THAN DEAD, each by a specific co-input whose default switches it off, and the culprit is named rather than guessed: giant_brightening by giant_window_fraction and skyrmion separation by its soliton count. The scale panorama\'s drive was the third: its default coupling answered nothing then, answers now, and the artifact calls the same input alive, which is what silenced means. Sixteen more did not revive at the one alternative co-point each was offered, which bounds the test rather than clearing them',
   (() => {
-    /* the three are named here because naming them is the finding; the check is
-       that the artifact still calls all three dead, so the disagreement stands */
-    const want = ['mainseq.giant_brightening', 'skyrmion.separation', 'scales.drive'];
-    return want.every(w => deadRows.includes(w));
+    /* they are named here because naming them is the finding; the check is that the
+       artifact still calls the two dead, so the disagreement stands, and that the
+       third, whose switch has since been thrown, is alive in the same artifact */
+    const want = ['mainseq.giant_brightening', 'skyrmion.separation'], drive = ((doc.instruments || []).find(i => i.id === 'scales') || { rows: [] }).rows.find(r => r.input === 'drive');
+    return want.every(w => deadRows.includes(w)) && !!drive && drive.dead === false && drive.responding >= 1;
   })(),
-  'mainseq.giant_brightening · skyrmion.separation · scales.drive — all three recorded dead, all three revived by moving one other input off its default');
+  'mainseq.giant_brightening · skyrmion.separation — recorded dead, revived by moving one other input off its default · scales.drive — was dead for the same reason, alive since the coupling it opens with delivers');
 
 ok('AND ONE WAS NOT DEAD AT ALL, WHICH IS NOW ASSERTED AS THE REPAIR RATHER THAN THE DEFECT. ladder.theta was recorded dead with responding 0 and an empty moves list while the laboratory\'s own temperature_K ran across ten decades of it — because the instrument declared thirteen outputs and returned fourteen, and the sweep was never offered the one that moves. temperature_K is declared now and the sweep sees it: theta reports dead false with a responding output. THE FIRST VERSION OF THIS CHECK ASSERTED THE DEFECT — that the artifact still said dead — and so went red the moment the repair landed, which is a check encoding a state of the world as an invariant. That failure is already an open problem in this atlas and I wrote it again anyway. The permanent form is the one below: theta is alive, and it is alive because the output it moves is declared',
   (() => {

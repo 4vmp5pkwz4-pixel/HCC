@@ -55,15 +55,19 @@ ok('the driver is refused: two mechanisms give lobes of this energy and the inst
 
 /* it is a first-class frame, by the machinery that exists for that */
 ok('the butterfly is declared to its own frame, so its visibility is assigned from the declaration',
-   /\{name:'cycButterflyInst',\s*frames:\['butterfly'\]/.test(html));
+   /\{name:'cycButterflyInst',\s*frames:\['butterfly'(?:,'atlas')?\]/.test(html),
+   'its own frame, and the stage that shows all the instruments together');
 ok('and it is offered to the reader in the view list and the frame selector',
-   /\['butterfly','Galactic butterfly'/.test(html) && /<option value="butterfly"/.test(html));
+   /\['butterfly','Galactic butterfly'/.test(html) && /frames:\[[^\]]*'butterfly'/.test(html.slice(html.indexOf('const HCC_CYCLE_GROUPS'),html.indexOf('const HCC_CYCLE_GROUPS')+9000))
+   && /<select id="cycFrame"[^>]*>\s*\$\{HCC_CYCLE_GROUPS\.map\(g=>[^\n]*HCC_CYCLE_VIEWS\.find\(x=>x\[0\]===f\)[^\n]*<option value="\$\{v\[0\]\}"/.test(html),
+   'the selector is made from the groups and the list of views, so neither can leave the other behind');
 ok('and it is framed by the camera rather than inheriting whichever frame came before',
-   /if\(state\.cycFrame==='butterfly'\)\{[\s\S]{0,240}camera\.position\.copy\(p\)/.test(html));
+   /if\(state\.cycFrame==='butterfly'\)\{\s*if\(!cycFrameLook\('butterfly',[\s\S]{0,300}camera\.position\.copy\(p\)/.test(html),
+   'measured first, by the instrument itself; the fixed place is only the fallback');
 
 /* the defect the new frame exposed on its first render */
 ok('the Saros engine is declared too — it was assigned nowhere, so it stood in EVERY cycles frame',
-   /\{name:'cycSarosInst',\s*frames:\['hierarchy'\]/.test(html),
+   /\{name:'cycSarosInst',\s*frames:\['resonance'(?:,'atlas')?\]/.test(html),
    'a THREE.Group is born visible; nothing ever wrote cycSarosInst.visible');
 
 /* ── THE WITNESSES, AND WHAT THEY COST ───────────────────────────────────────

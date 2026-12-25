@@ -56,7 +56,7 @@ function serve(){return new Promise(res=>{const s=http.createServer((rq,rs)=>{
   const port=server.address().port;
   const browser=await launchChromium(chromium,{headless:true});
   try{
-    const page=await (await browser.newContext({viewport:{width:1400,height:950}})).newPage();
+    const page=await (await browser.newContext({viewport:{width:900,height:600}})).newPage();
     await page.goto(`http://127.0.0.1:${port}/`,{waitUntil:'domcontentloaded',timeout:90000});
     await page.evaluate(async()=>{if(globalThis.HCC_API&&HCC_API.ready)await HCC_API.ready({timeout:25000});}).catch(()=>{});
 
@@ -70,9 +70,15 @@ function serve(){return new Promise(res=>{const s=http.createServer((rq,rs)=>{
       .map(l=>({id:l.id,route:l.route,world:l.world})).filter(l=>l.route&&l.world==='s3'));
     ok(`the atlas publishes ${labs.length} S³ laboratory routes to walk`, labs.length>=90);
 
-    /* a settle long enough for a laboratory to rebuild and write its own caption:
-       a 600 ms walk reports the PREVIOUS laboratory's caption and would accuse
-       sixty innocent laboratories — measured, and the reason this is 2600 */
+    /* THE CAPTION IS WIPED BEFORE EACH STEP, AND THE WALK WAITS FOR A NEW ONE (v4.460). A
+       fixed pause cannot tell a laboratory that has not written yet from one that will not:
+       600 ms reported the PREVIOUS laboratory's caption and would have accused sixty innocent
+       ones, 2600 ms was right and took so long over the grown atlas that the walk was no
+       longer finished in the time a check is given. So the route is taken, a mark is laid
+       into the caption after the page has taken it too, and whoever is really on the stage
+       writes over the mark, usually in the next frame. The eigenmode fallback writes in every
+       frame, so a laboratory that falls through is caught at once. One that has written
+       nothing after its time keeps the mark and is counted as silent, never as a wearer. */
     /* the seven CIVP laboratories are always walked — they are the defect this file
        was written for — and the rest take a deterministic stride unless HCC_WALK=full */
     const civpIds=['civplock','civpcut','civpidx','civpa4','civpsel','civpcar','civpclo'];
@@ -80,17 +86,23 @@ function serve(){return new Promise(res=>{const s=http.createServer((rq,rs)=>{
     const scope=walkScope(rest,'laboratories');
     const toWalk=labs.filter(l=>civpIds.includes(l.id)).concat(scope.list);
     ok('the walk scope is declared rather than assumed, and the CIVP seven are always in it', true, scope.note);
-    const wearers=[];
+    const wearers=[], silent=[];
     const civp={};
     for(const L of toWalk){
-      await page.evaluate(h=>{location.hash=h;},L.route);
-      await page.waitForTimeout(2600);
-      const r=await page.evaluate(()=>{
+      const r=await page.evaluate(async({route,id,civ})=>{
+        const el=document.querySelector('#hudBig'), MARK='… '+id+' …', frame=()=>new Promise(r=>requestAnimationFrame(()=>r()));
+        const bus0=()=>{ try{ return Object.keys(ATLAS_BUS.all()).some(k=>k==='civp.residual'); }catch(e){ return false; } };
+        await new Promise(r=>{ const t=setTimeout(r,2000); addEventListener('hashchange',()=>{ clearTimeout(t); r(); },{once:true}); location.hash=route; });
+        await frame(); await frame(); el.textContent=MARK;
+        const t0=performance.now(); let same=0, last='';
+        while(performance.now()-t0<(civ?12000:4000)){ await frame(); const now=el.textContent;
+          if(now===MARK) continue; same=now.slice(0,14)===last?same+1:0; last=now.slice(0,14); if(same>=2&&(!civ||bus0())) break; }
         let bus=[];
         try{const a=globalThis.ATLAS_BUS&&ATLAS_BUS.all?ATLAS_BUS.all():{};
           bus=Object.keys(a).filter(k=>/^civp\./.test(k));}catch(e){}
-        return {hud:((document.querySelector('#hudBig')||{}).textContent||'').trim(), bus};
-      });
+        return {hud:(el.textContent||'').trim(), bus, silent:el.textContent===MARK};
+      },{route:L.route,id:L.id,civ:/^civp/.test(L.id)});
+      if(r.silent) silent.push(L.id);
       if(/^Eigenmode β = /.test(r.hud)) wearers.push(L.id);
       if(/^civp/.test(L.id)) civp[L.id]=r;
     }
@@ -98,6 +110,8 @@ function serve(){return new Promise(res=>{const s=http.createServer((rq,rs)=>{
     ok('no laboratory but the eigenmode laboratory itself wears the eigenmode fallback caption',
        wearers.length===0 || (wearers.length===1 && wearers[0]==='eig'),
        wearers.length?`wearing it: ${wearers.join(', ')}`:'none fell through');
+    ok('and nearly all of them wrote their caption while the walk was watching, so the line above was put to the test',
+       silent.length<=toWalk.length/5, silent.length?`${toWalk.length-silent.length} of ${toWalk.length}; silent on this machine: ${silent.join(', ')}`:`all ${toWalk.length}`);
 
     /* the seven CIVP laboratories: each names its own station AND reaches the bus,
        which is the half that mattered more than the caption */

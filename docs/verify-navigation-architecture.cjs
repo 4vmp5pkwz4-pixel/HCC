@@ -16,25 +16,38 @@ const fs=require('fs'), path=require('path');
 const out=[]; const ok=(n,c,d)=>out.push([c?'PASS':'FAIL',n,d]);
 const H=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8');
 
-/* ── pull the declarations out of the document ────────────────────────────── */
-const worlds=[...H.matchAll(/\{id:'([a-z0-9]+)',\s*title:'[^']*',\s*t:\[[^\]]*\],\s*defaultEntry:'([a-z0-9]+)'\}/g)]
-  .map(m=>({id:m[1],defaultEntry:m[2]}));
-const viewNames=(()=>{ const m=H.match(/const S3_VIEW_NAMES=\{([\s\S]*?)\};/);
-  return m?[...m[1].matchAll(/([a-z0-9]+):'/g)].map(x=>x[1]):[]; })();
-const catOf=(()=>{ const m=H.match(/const LAB_CATEGORY_OF=\{([\s\S]*?)\};/);
-  const o={}; if(m) for(const x of m[1].matchAll(/([a-z0-9]+):'([a-z]+)'/g)) o[x[1]]=x[2];
-  return o; })();
-const categories=(()=>{ const m=H.match(/const LAB_CATEGORIES=\[([\s\S]*?)\n\];/);
-  return m?[...m[1].matchAll(/\['([a-z]+)',/g)].map(x=>x[1]):[]; })();
-const scopes=(()=>{ const m=H.match(/const TOOL_REGISTRY=\{([\s\S]*?)\n\};/);
-  const o={}; if(m) for(const x of m[1].matchAll(/([a-zA-Z]+):\{scope:'(global|world|laboratory)'(?:,\s*(world|lab):'([a-z0-9]+)')?\}/g))
-    o[x[1]]={scope:x[2],[x[3]||'_']:x[4]};
-  return o; })();
+/* ── pull the declarations out of the document ──────────────────────────────
+   THEY ARE EVALUATED NOW, NOT MATCHED (v4.460). Each registry used to be read by a pattern written for the
+   shape it had that day. The worlds then gained a route and a description between their name and the closing
+   brace, and the laboratories a second home, a table of declarations that the list of names spreads into
+   itself; the patterns went on matching what was left, and this file reported "0 worlds" and "89
+   laboratories" of an atlas that had seven and twice as many. A declaration is cut out of the page by its
+   brackets and run as it stands; whatever it borrows from the rest of the page is an empty object here. */
+const cut=name=>{ const at=H.search(new RegExp('(?:^|\\n)\\s*const '+name+'\\s*=')); if(at<0) return null;
+  let i=H.indexOf('=',H.indexOf('const '+name,at))+1; const start=i; let depth=0;
+  for(;i<H.length;i++){ const c=H[i], d=H[i+1];
+    if(c==='/'&&d==='*'){ i=H.indexOf('*/',i+2)+1; continue; }
+    if(c==='/'&&d==='/'){ i=H.indexOf('\n',i); continue; }
+    if(c==="'"||c==='"'||c==='`'){ for(i++;H[i]!==c;i++) if(H[i]==='\\') i++; continue; }
+    if('([{'.includes(c)) depth++; else if(')]}'.includes(c)) depth--;
+    else if(c===';'&&depth===0) return H.slice(start,i); }
+  return null; };
+const known={};
+const scope=new Proxy(known,{has:()=>true,get:(t,k)=>k===Symbol.unscopables?undefined:k in t?t[k]:k in globalThis?globalThis[k]:({})});
+const read=name=>{ const src=cut(name); if(src===null) return null; try{ return known[name]=new Function('scope','with(scope){ return ('+src+'\n); }')(scope); }catch(e){ return null; } };
+const declared=read('LAB_DECLARATIONS')||[];
+known.labDeclNames=lang=>Object.fromEntries(declared.map(d=>[d.id,d.title[lang]]));
+known.labDeclIn=(field,value)=>declared.filter(d=>d[field]===value).map(d=>d.id);
+known.labDeclIds=()=>declared.map(d=>d.id);
+const worlds=(read('WORLD_REGISTRY')||[]).map(w=>({id:w.id,defaultEntry:w.defaultEntry,route:w.route}));
+const viewNames=Object.keys(read('S3_VIEW_NAMES')||{});
+const catOf=read('LAB_CATEGORY_OF')||{};
+const categories=(read('LAB_CATEGORIES')||[]).map(c=>c[0]);
+const scopes=read('TOOL_REGISTRY')||{};
 const domPanels=[...H.matchAll(/<div id="([a-zA-Z]+)" class="panel"/g)].map(m=>m[1]);
-const descExtra=(()=>{ const m=H.match(/const LAB_DESC_EXTRA=\{([\s\S]*?)\n\};/);
-  return m?[...m[1].matchAll(/\n\s{2}([a-z0-9]+):'/g)].map(x=>x[1]):[]; })();
-const atlasDescribed=(()=>{ const m=H.match(/const LAB_ATLAS_DEFS=\[([\s\S]*?)\n\];/);
-  return m?[...m[1].matchAll(/','([a-z0-9]+)',/g)].map(x=>x[1]):[]; })();
+const descExtra=Object.entries(read('LAB_DESC_EXTRA')||{}).filter(([,d])=>typeof d==='string'&&d.length>20).map(([id])=>id);
+const atlasDescribed=(read('LAB_ATLAS_DEFS')||[]).filter(d=>typeof d[4]==='string'&&d[4].length>20).map(d=>d[1])
+  .concat(declared.filter(d=>typeof d.purpose==='string'&&d.purpose.length>20).map(d=>d.id));
 
 /* ══ 1 ══ every laboratory has an existing parent world ═════════════════════ */
 {
@@ -44,9 +57,9 @@ const atlasDescribed=(()=>{ const m=H.match(/const LAB_ATLAS_DEFS=\[([\s\S]*?)\n
      reporting a defect in the navigation when the only thing wrong was a number in the
      test. A test that hard-codes what it is measuring measures the test. */
   ok('every laboratory declares a parent world that exists: the registry is built from S3_VIEW_NAMES with parentWorld "s3", and "s3" is a registered world, so no laboratory can be reachable without a world to reach it through',
-    worlds.length===7 && wid.has('s3') && viewNames.length>0
-    && viewNames.every(v=>typeof v==='string'&&v.length>0),
-    `${worlds.length} worlds (${[...wid].join(', ')}) · ${viewNames.length} laboratories, all with parentWorld = s3`);
+    worlds.length===7 && wid.has('s3') && viewNames.length>=declared.length && declared.length>50
+    && declared.every(d=>viewNames.includes(d.id)) && worlds.every(w=>w.route===`#/world/${w.id}`),
+    `${worlds.length} worlds (${[...wid].join(', ')}) · ${viewNames.length} laboratories, ${declared.length} of them from the table of declarations, all with parentWorld = s3`);
 }
 /* ══ 2 ══ every route is unique ════════════════════════════════════════════ */
 {

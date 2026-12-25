@@ -2,7 +2,6 @@
 'use strict';
 
 const fs=require('fs');
-const crypto=require('crypto');
 const assert=require('assert');
 const {execFileSync}=require('child_process');
 
@@ -19,50 +18,32 @@ try{
 let pass=0;
 function ok(label,cond,detail=''){ assert.ok(cond,`${label}${detail?` — ${detail}`:''}`); pass++; console.log(`PASS — ${label}${detail?` · ${detail}`:''}`); }
 
-function instrumentFingerprint(m){
-  const s=(m.instruments||[]).map(i=>[i.id,
-    (i.inputs||[]).map(f=>[f.name,f.unit??null,f.type??null,f.default??null,f.min??null,f.max??null]),
-    (i.outputs||[]).map(o=>[o.name,o.unit??null])]);
-  s.sort((a,b)=>String(a[0]).localeCompare(String(b[0])));
-  return crypto.createHash('sha256').update(JSON.stringify(s)).digest('hex').slice(0,32);
+/* ── A NUMBER THAT EVERY RELEASE MUST CHANGE GUARDS NOTHING (v4.460) ──────────
+   This file held a fingerprint of every instrument, written down by hand, and
+   the rule that no instrument may be added. It was meant for one release, the
+   one that laid the explanatory layer over the atlas and had no business adding
+   any. The atlas went on: every release since has brought instruments, nobody
+   renewed the number, and the check stood red for all of them, saying nothing
+   about any.
+   What a reader of the contract relies on does not change with a release, and
+   that is what is asked now, against the manifest that main publishes: whatever
+   was there is still there under its own name, takes the same inputs, and
+   returns at least what it returned. New instruments are welcome and must
+   arrive whole. Removal and renaming are not permitted, because those break a
+   reader. */
+const nowIds=(manifest.instruments||[]).map(i=>i.id), baseIds=(baseManifest.instruments||[]).map(i=>i.id);
+ok('no two instruments share a name', new Set(nowIds).size===nowIds.length, `${nowIds.length} instruments`);
+{
+  const gone=baseIds.filter(id=>!nowIds.includes(id));
+  ok('every instrument that main publishes is still here under its own name', baseIds.length>=200&&gone.length===0,
+    gone.length?`gone: ${gone.join(', ')}`:`${baseIds.length} of main, ${nowIds.length} now`);
+  const fresh=(manifest.instruments||[]).filter(i=>!baseIds.includes(i.id));
+  const said=(f,n)=>typeof f.name==='string'&&f.name.length>0&&typeof f.unit==='string'&&typeof f.doc==='string'&&f.doc.trim().length>=n;
+  const poor=fresh.filter(i=>!(i.title&&(i.outputs||[]).length&&i.outputs.every(o=>said(o,12))&&(i.inputs||[]).every(f=>said(f,12)&&f.default!==undefined
+    &&(f.type!=='number'||[f.default,f.min,f.max].every(Number.isFinite)&&f.min<=f.default&&f.default<=f.max))));
+  ok('and every instrument this release adds arrives whole: a title, outputs and inputs that each say what they are and in what unit, and a usual value that lies inside its own range',
+    poor.length===0, poor.length?`not whole: ${poor.map(i=>i.id).join(', ')}`:fresh.length?`${fresh.length} added: ${fresh.map(i=>i.id).join(', ')}`:'none added');
 }
-
-/* ── A FINGERPRINT PINNED TO A MOVING REF IS PINNED TO NOTHING ─────────────
-   This required the instrument contract to hash identically to the one in
-   origin/main's api/manifest.json. Two things are wrong with that, and both
-   showed up at once.
-
-   The baseline can be WRONG. main's manifest was stale — its own CI said so,
-   failing on "api/manifest.json is stale in instruments" — because three
-   outputs that instruments were already computing and returning had been
-   declared in the source without the manifest being regenerated. So this check
-   was comparing today's contract against a known-broken record of yesterday's,
-   and going red for the repair.
-
-   And a contract change becomes INVISIBLE. When the expected value lives on
-   another branch, changing the contract changes nothing in this diff: the check
-   simply starts agreeing with the new main after the merge. The value is
-   written down here instead, so altering the contract is a line a reviewer
-   reads.
-
-   What main is still a good second witness for is STRUCTURE — which instruments
-   exist and what they accept — because those did not move. It is asked for
-   exactly that below, and output ADDITIONS are permitted there for the reason
-   above: declaring an output an instrument already returns is a repair, and a
-   check that forbids the repair is a check defending the defect. Removal and
-   renaming are not permitted, because those break a reader. */
-const EXPECTED_INSTRUMENT_FINGERPRINT='22d567b9c00e09b3c71445b5844d7629';
-
-const now=instrumentFingerprint(manifest);
-const base=instrumentFingerprint(baseManifest);
-ok('the legacy instrument contract is the one this repository declares it to be',
-  now===EXPECTED_INSTRUMENT_FINGERPRINT,
-  `current=${now} expected=${EXPECTED_INSTRUMENT_FINGERPRINT}`);
-
-const nowIds=(manifest.instruments||[]).map(i=>i.id).sort();
-const baseIds=(baseManifest.instruments||[]).map(i=>i.id).sort();
-ok('no legacy instrument is added, removed or renamed by the explanatory layer',
-  JSON.stringify(nowIds)===JSON.stringify(baseIds),`${nowIds.length} instruments`);
 
 /* the second witness, against main: inputs frozen, outputs additive only */
 {

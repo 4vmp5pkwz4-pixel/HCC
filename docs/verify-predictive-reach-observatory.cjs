@@ -40,7 +40,8 @@ const {pathToFileURL}=require('node:url');
   assert.throws(()=>M.forecastReach(reach,'physics.x',-1,identity),/delta/i,'non-positive lower intervention ratio must be refused');
   assert.equal(M.controlSemantics('ns.step').kind,'NUMERICAL_CONTROL','known integration step must not be physical prediction');
   assert.equal(M.controlSemantics('bht.M').kind,'PHYSICAL_OR_MODEL','untyped scientific/model control must not be overclaimed as physical');
-  assert.deepEqual(M.listReachControls(reach),['physics.x']);
+  assert.deepEqual(M.listReachControls(reach,identity),['physics.x']);
+  assert.throws(()=>M.listReachControls(reach),/identity/i,'a list of controls without a named release must be refused');
 
   const index=fs.readFileSync(path.join(ROOT,'index.html'),'utf8');
   assert.ok(index.includes("HCC_PREDICTIVE_OBSERVATORY_SCHEMA='hcc.predictive-reach-observatory/1'"),'browser observatory schema missing');

@@ -60,7 +60,18 @@ const EXPECT = {
   'W/m^2': 1, 'W m^-2': 1, 'W m^-2 sr^-1': 1, 'W m^-3 sr^-1': 1, 'm^-2 s^-1': 1, Pa: 1, V: 1, G: 1e-4, T: 1, Wb: 1,
   'kg m/s': 1, 'J·s': 1, 'm^2': 1, 'm^3': 1, 'm^-2': 1,
   'Gly^2': (1e9 * ly) ** 2, 'Gly^3': (1e9 * ly) ** 3,
+  /* what the bus has learned since this file was written (v4.460), each from its own definition */
+  ly, Myr: 1e6 * yr, Gyr: 1e9 * yr, '1/s': 1, uHz: 1e-6,
+  'km s^-1': 1e3, 'km s^-1 Mpc^-1': 1e3 / (1e6 * pc), 'm/s^2': 1,
+  C: 1, 'A/m^2': 1, mV: 1e-3, 'J/K': 1, fW: 1e-15,
+  'erg s^-1 cm^-2': 1e-7 / 1e-4,                 /* erg to joule, square centimetre to square metre */
+  'pN nm': 1e-12 * 1e-9, 'pN nm s': 1e-12 * 1e-9,
+  bit: 1, nat: 1 / Math.log(2),                  /* one nat is log2(e) bits */
+  e, h: 3600,                                    /* the charge of the proton, exact in the SI of 2019 · one hour */
+  hbar: 6.62607015e-34 / (2 * Math.PI),
 };
+/* the table writes hbar with the ten digits that CODATA prints; the exact quotient goes on for ever */
+const PRINTED = { hbar: 1e-9 };
 {
   const missing = Object.keys(TABLE).filter(u => !(u in EXPECT));
   const extra = Object.keys(EXPECT).filter(u => !(u in TABLE));
@@ -73,10 +84,10 @@ const EXPECT = {
   for (const [u, e2] of Object.entries(TABLE)) {
     if (!(u in EXPECT)) continue;
     const want = EXPECT[u], got = e2.f;
-    if (Math.abs(got / want - 1) > 1e-12) bad.push(`${u}: table ${got} vs derived ${want}`);
+    if (Math.abs(got / want - 1) > (PRINTED[u] || 1e-12)) bad.push(`${u}: table ${got} vs derived ${want}`);
   }
-  ok('and every factor in the table equals the one derived here from the unit’s definition, to machine precision',
-    bad.length === 0, bad.length ? bad.slice(0, 4).join(' · ') : `${Object.keys(TABLE).length} factors, worst disagreement below 1e-12`);
+  ok('and every factor in the table equals the one derived here from the unit’s definition, to machine precision; the one that is written with the ten printed digits of CODATA agrees to all of them',
+    bad.length === 0, bad.length ? bad.slice(0, 4).join(' · ') : `${Object.keys(TABLE).length} factors, worst disagreement below 1e-12 · hbar as printed, off by ${Math.abs(TABLE.hbar.f / EXPECT.hbar - 1).toExponential(1)}`);
 }
 {
   /* the derivations that are relations rather than values */

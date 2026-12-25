@@ -108,19 +108,25 @@ const {launchChromium} = require('./lib/chromium.cjs');
     /* Let shader/program compilation and lazy first-use buffers settle before the
        measurement window.  The old defect then leaked on every rendered Solar frame. */
     await frames(10);
-    const before = await page.evaluate(() => ({...globalThis.__hccWebGLBuffers}));
-    await frames(18);
-    const after = await page.evaluate(() => ({...globalThis.__hccWebGLBuffers}));
+    /* ONE WINDOW CANNOT TELL A LEAK FROM A FIRST SHOWING (v4.460). The page brings some objects in a second after it opens, and
+       their two buffers were made once, at the sixteenth frame of the window, and never again in the next hundred and twenty; the
+       check called that a leak. The defect it was written for grew on EVERY rendered frame, so it is asked in four windows: the
+       count may settle in the first two and must stand still in the last two. */
+    const read = () => page.evaluate(() => ({...globalThis.__hccWebGLBuffers}));
+    const before = await read(), windows = [];
+    for (let i = 0; i < 4; i++) { await frames(18); const w = await read(); windows.push(w.created - w.deleted); }
+    const after = await read();
 
     assert.equal(pageErrors.length, 0, `page errors during Solar measurement: ${pageErrors.join(' | ')}`);
     assert.ok(before.contexts > 0, 'no WebGL context was created; the GPU lifetime test did not measure WebGL');
     const liveBefore = before.created - before.deleted;
     const liveAfter = after.created - after.deleted;
-    const growth = liveAfter - liveBefore;
-    console.log(`Solar WebGL buffers: ${liveBefore} live after warm-up -> ${liveAfter} after 18 rendered frames `+
-      `(created ${after.created-before.created}, deleted ${after.deleted-before.deleted}, growth ${growth})`);
+    const settled = windows[1], growth = liveAfter - settled, first = settled - liveBefore;
+    console.log(`Solar WebGL buffers: ${liveBefore} live after warm-up -> ${windows.join(' -> ')} after each of four windows of 18 rendered frames `+
+      `(created ${after.created-before.created}, deleted ${after.deleted-before.deleted}; shown for the first time ${first}, growth in the last two windows ${growth})`);
+    assert.ok(first >= 0 && first <= 12, `${first} buffers were added while the scene settled; that is more than a few objects shown for the first time`);
     assert.equal(growth, 0,
-      `Solar leaks ${growth} live WebGL buffer(s) across 18 steady-state frames; `+
+      `Solar leaks ${growth} live WebGL buffer(s) across the last 36 steady-state frames; `+
       'a live BufferAttribute is being replaced without releasing its old GPU buffer');
     console.log('PASS — Solar steady-state WebGL buffer lifetime is bounded');
   } finally {
