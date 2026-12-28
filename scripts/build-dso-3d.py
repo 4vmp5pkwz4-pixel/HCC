@@ -139,6 +139,13 @@ for r in gal:
     ld=int(round((math.log10(r['dist'])+2)*8000)); assert 0<=ld<65536, r['dist']
     mag=r['v'] if r['v']<50 else r['b']-0.8          # B → V for a typical galaxy colour
     buf+=struct.pack('<HhHBB',ra,de,ld,max(0,min(255,int(round(mag*10)))),morph_class(r))
+# how each of them lies on the sky (v4.461): the angle of its long side and its short side against the long one, 2 bytes.
+# An angle of nought is the catalogue's "not given" unless the galaxy is plainly long; 255 stands for unknown
+def lean(r):
+    a,c,pa=r['maj'],r['min'],r['pa']
+    if not (a>0 and c>0): return bytes([255,255])
+    q=min(1.0,c/a); return bytes([pa%180 if pa<=360 and (pa>0 or q<.7) else 255, round(q*250)])
+leans=b''.join(lean(r) for r in gal)
 # the ones worth naming on a card: Messier, NGC, IC, and anything within 3 Mpc
 names={}
 for i,r in enumerate(gal):
@@ -160,6 +167,8 @@ block=('/* DSO3D-DATA-BEGIN */\n'
  f'const DSO3D_GALZ={json.dumps([int(round(r["z"]*1e5)) if 0<r["z"]<50 else 0 for r in gal],separators=(",",":"))};  /* redshift ×1e5 per galaxy record, 0 = none */\n'
  f'const DSO3D_GAL_NAMES={json.dumps(names,separators=(",",":"),ensure_ascii=False)};\n'
  f'const DSO3D_LOCAL={json.dumps(local,separators=(",",":"),ensure_ascii=False)};\n'
+ '/* how each of them lies on the sky, 2 bytes in the same order (v4.461): the angle of its long side from north through east u8, the short side against the long one u8 ×250; 255 = not known */\n'
+ f'const DSO3D_LEAN={{count:{len(gal)},b64:\'{base64.b64encode(leans).decode()}\'}};\n'
  '/* DSO3D-DATA-END */')
 h=open(html,encoding='utf8').read()
 a=h.find('/* DSO3D-DATA-BEGIN */'); z=h.find('/* DSO3D-DATA-END */')

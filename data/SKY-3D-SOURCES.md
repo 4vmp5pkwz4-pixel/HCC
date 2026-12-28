@@ -71,6 +71,12 @@ disc of its own size, taken as 30 kpc·√(L/L₋₂₁), when that disc is reso
 point otherwise. The brightness of a point falls as L/d², relative to the galaxies at the
 distance the camera is looking at.
 
+- **How a galaxy lies** (`DSO3D_LEAN`, v4.461): two more bytes for each record, from the same
+  catalogue: the angle of the long side on the sky, and the short side against the long one. 4 185
+  of the 4 341 galaxies have both, 68 only the ratio, 88 neither. A disc a fifth as
+  thick as it is broad, seen aslant, has q² = cos² i + q₀² sin² i with q₀ = 0.2 (Hubble 1926,
+  Holmberg 1958); from this follows the lean i. An outline does not tell which edge is nearer, nor which way the disc
+  turns: one of the possible positions is drawn. An elliptical galaxy is drawn as flat as it looks.
 - **Beyond ~10 Mpc** most distances come from the redshift through the Hubble law. A card
   gives the redshift when the catalogue has one.
 - **Twenty-one distances** that the catalogue has wrong or does not give are replaced by
