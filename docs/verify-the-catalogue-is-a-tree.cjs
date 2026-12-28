@@ -40,7 +40,7 @@ const ok = (n, c, d) => { if (c) { pass++; console.log('  PASS — ' + n + (d ? 
     const tree = labCatalogueTree('en'), parts = tree.map(P => P.id), declared = new Set(LAB_PARTS.flatMap(P => P.sections));
     const allDeclared = S3.every(id => declared.has(labSectionOf(id)));
     ok('one tree, part → section → laboratory: every laboratory of the atlas is a leaf EXACTLY ONCE — the S³ laboratories and the one that lives in another world — with the same leaves in English, Russian and German, and every section a laboratory falls into declared in a part',
-      same && rows[0].n === S3.length + LAB_ELSEWHERE.length && LAB_ELSEWHERE.every(E => base.has(E.id)) && allDeclared && parts.join() === 's3,physics,research,sketch,beyond',
+      same && rows[0].n === S3.length + LAB_ELSEWHERE.length && LAB_ELSEWHERE.every(E => base.has(E.id)) && allDeclared && parts.join() === 's3,physics,research,sketch,beyond,extra',
       `${rows.map(r => `${r.L} ${r.n} leaves (${r.uniq} distinct)`).join(' · ')} · parts ${parts.join(' → ')} · ${S3.length} in S³ + ${LAB_ELSEWHERE.map(E => E.id + ' in ' + E.world).join(', ')}`); }
 
   /* 2 · the order */
