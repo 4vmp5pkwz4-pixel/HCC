@@ -8,7 +8,8 @@
         softer only under a moving camera, is run in verify-the-cool-frame.mjs);
      2. on an old machine the processor sets the pace, and the labels were half of a frame's script time. The label pass, lifted,
         is run on a scene of labels against the perspective projection in closed form: the labels in front of the eye shown, each
-        where it must stand to a twentieth of a pixel, nearest on top — and a frame in which nothing moved writes nothing;
+        where it must stand to a twentieth of a pixel, nearest on top — and a frame in which nothing moved writes nothing; a name
+        whose star stands behind the globe of a planet is not written across its face (v4.463);
      3. the forced layouts of every frame (the hierarchy locator, the time bar) are measured on a timer and an observer, and the
         Buddhabrot (minutes of work at boot) is built when a reader first opens it;
      4. SATURN'S RINGS stand in its equator: their opening angle seen from the Earth, from the atlas's own ephemeris and the IAU
@@ -17,7 +18,7 @@
      6. the rings' light: the single-scattering laws of a ring layer on the lit and the unlit face, their limits, reciprocity, the
         phase functions of ice and dust, and Saturn's oblate shadow;
      7. the planets TURN: the IAU W(d) of each, and the frame built from it — pole on +Y, prime meridian on −X, east on +Z —
-        against the definition, with the right sense of rotation;
+        against the definition, with the right sense of rotation; since v4.463 the pole is the pole of the date;
      8. the giants are FLATTENED as measured: (a²c)^⅓ is the atlas's radius of each; the globe built from it; where a camera
         stands on it;
      9. the FACES: the Red Spot, the hexagon, Hellas, Syrtis Major where they are; the worker's source, built as the page builds
@@ -30,7 +31,7 @@
         changed nothing, the cursor's glow;
     14. the crossing to the universe: shaders compiled while idle; glass that changes no pixel folded into the veil.
    What is NOT checked here: what a particular GPU draws or how fast — the headless renderer is software. */
-import fs from 'node:fs'; import path from 'node:path'; import vm from 'node:vm';
+import fs from 'node:fs'; import path from 'node:path'; import vm from 'node:vm'; import { createRequire } from 'node:module';
 const ROOT = path.join(path.dirname(new URL(import.meta.url).pathname), '..');
 /* THE PART OF three.js THESE CHECKS NEED, written out here: the pull-request gate runs with no npm install, so a verifier on it
    imports nothing. Vector3, Quaternion and Matrix4 follow three.js r160's own formulas (applyQuaternion, setFromRotationMatrix,
@@ -128,7 +129,7 @@ const DEG = Math.PI / 180, rng = (() => { let s = 437; return () => (s = (s * 16
 { /* 2. the label pass, against the perspective projection written out in closed form */
   let writes = 0; const counted = new Set(), byKey = {};
   const mkEl = () => { const el = { parentNode: null, kids: [], appendChild(c) { c.parentNode = el; el.kids.push(c); } };
-    el.style = new Proxy({}, { set(t, k, v) { writes++; counted.add(el); byKey[k] = (byKey[k] || 0) + 1; t[k] = v; return true; } }); return el; };
+    el.style = new Proxy({}, { set(t, k, v) { writes++; counted.add(el); byKey[k] = (byKey[k] || 0) + 1; t[k] = v; return true; } }); el.classList = { contains: () => false }; return el; };
   const W = 1200, H = 800, FOV = 55, NEAR = 0.1, FAR = 1000, CAMZ = 12;
   const r = (() => { let s = 77; return () => (s = (s * 16807) % 2147483647) / 2147483647; })(), sc = new THREE.Scene(), labs = [], groups = [];
   for (let g = 0; g < 6; g++) { const G = new THREE.Group(); G.position.set((r() - 0.5) * 6, (r() - 0.5) * 4, (r() - 0.5) * 6); sc.add(G); groups.push(G);
@@ -136,11 +137,15 @@ const DEG = Math.PI / 180, rng = (() => { let s = 437; return () => (s = (s * 16
       o.position.set((r() - 0.5) * 8, (r() - 0.5) * 6, (r() - 0.5) * 30); if (k % 5 === 0) o.renderOrder = 1; if (k % 7 === 3) o.center = { x: 0, y: 0.5 }; G.add(o); labs.push(o); } }
   const cam = new THREE.PerspectiveCamera(FOV, W / H, NEAR, FAR); cam.position.set(0, 0, CAMZ); cam.updateMatrixWorld();
   const lr = { domElement: mkEl(), getSize: () => ({ width: W, height: H }) };
-  const FR = new Function('THREE', 'labelRenderer', 'premiumDeclutterLabels', lift('const HCC_LABEL_FRAME=', '/* Label intelligence:') + ';return HCC_LABEL_FRAME;')(THREE, lr, () => {});
+  const stage = { mode: 's3', landed: false }, BALL = [0.4, -0.3, 1, 1.7], ball = { visible: true, parent: { visible: true }, matrixWorld: { elements: [BALL[3], 0, 0, 0, 0, BALL[3], 0, 0, 0, 0, BALL[3], 0, BALL[0], BALL[1], BALL[2], 1] } };
+  const FR = new Function('THREE', 'labelRenderer', 'premiumDeclutterLabels', 'state', 'sunMesh', 'moonMesh', 'planetObjs', 'moonObjs', lift('const HCC_LABEL_FRAME=', '/* Label intelligence:') + ';return HCC_LABEL_FRAME;')(THREE, lr, () => {}, stage, ball, null, [], []);
+  /* behind the ball: the line from the eye to the star passes nearer to its middle than its radius, and the star is farther than the middle */
+  let covered = 0; const under = (x, y, z) => { const b = [BALL[0], BALL[1], BALL[2] - CAMZ], c = [y * b[2] - z * b[1], z * b[0] - x * b[2], x * b[1] - y * b[0]], l = Math.hypot(x, y, z); return l > Math.hypot(...b) && x * b[0] + y * b[1] + z * b[2] > 0 && Math.hypot(...c) / l < BALL[3]; };
   /* where each label must stand: world = group + label (no rotations), eye at (0, 0, 12) looking down −z, a pinhole of 55° */
   const ref = () => { const t = Math.tan(FOV * Math.PI / 360), out = [];
     for (const o of labs) { if (!o.parent.visible) { out.push(null); continue; } const x = o.parent.position.x + o.position.x, y = o.parent.position.y + o.position.y, z = o.parent.position.z + o.position.z - CAMZ, depth = -z;
       if (!(depth >= NEAR && depth <= FAR)) { out.push(null); continue; }
+      if (stage.mode === 'solar' && under(x, y, z)) { covered++; out.push(null); continue; }
       out.push({ px: (x / (depth * t * W / H)) * W / 2 + W / 2, py: H / 2 - (y / (depth * t)) * H / 2, d2: x * x + y * y + z * z, order: o.renderOrder }); } return out; };
   const frame = () => { sc.updateMatrixWorld(); FR.fresh = true; writes = 0; counted.clear(); for (const k in byKey) delete byKey[k]; lr.render(sc, cam); return writes; };
   const xy = el => { const m = /translate\(([-\d.e]+)px,([-\d.e]+)px\)/.exec(el.style.transform || ''); return m ? [+m[1], +m[2]] : null; };
@@ -155,10 +160,11 @@ const DEG = Math.PI / 180, rng = (() => { let s = 437; return () => (s = (s * 16
   const mover = labs.find(o => o.element.style.display === ''); mover.position.x += 0.3; const w3 = frame(), moved = counted.size, onlyMover = counted.size <= 3 && counted.has(mover.element), c3 = compare();
   const hidden = groups[2], hiddenLabs = hidden.children.filter(o => o.element.style.display === '').length; hidden.visible = false; const w4 = frame(), hid = byKey.display || 0, shifted = byKey.transform || 0, ranks = byKey.zIndex || 0;
   const allHidden = hidden.children.every(o => o.element.style.display === 'none'), walked = FR.walked, c4 = compare();
+  stage.mode = 'solar'; frame(); covered = 0; const c5 = compare(), behind = FR.behind; stage.mode = 's3'; frame(); const c6 = compare();
   const ok = c1.same && c1.shown > 20 && c1.shown < labs.length && c1.worst <= 0.05 + 1e-9 && c1.anchor && c1.order && w1 >= 3 * c1.shown && w2 === 0 && w3 >= 1 && onlyMover && c3.same && c3.worst <= 0.05 + 1e-9 &&
-    hid === hiddenLabs && shifted === 0 && allHidden && c4.same && c4.order && walked < 1 + groups.length + labs.length - hidden.children.length + 1;
-  check(ok, 'labels at the cost of what moved: lifted and run on 72 labels in six groups, the pass shows exactly the labels in front of the eye, each where the perspective projection written out in closed form puts it to a twentieth of a pixel, on its own anchor, nearest on top; a frame in which nothing moved writes NOTHING (three.js’s own renderer rewrites every label every frame); a moved label rewrites only itself; a hidden group is not entered, its labels are hidden once and the others keep their places and their order',
-    `${c1.shown}/${labs.length} shown · worst offset ${c1.worst.toFixed(3)} px · anchors ${c1.anchor} · order ${c1.order ? 'nearest on top' : 'WRONG'} · writes: first frame ${w1}, still frame ${w2}, one label moved ${w3} (${moved} element) · group hidden: ${hid} hidden of ${hiddenLabs} shown, ${shifted} moved, ${ranks} re-ranked, order ${c4.order ? 'kept' : 'WRONG'}, ${walked} objects walked`); }
+    hid === hiddenLabs && shifted === 0 && allHidden && c4.same && c4.order && c5.same && c5.order && covered > 3 && behind === covered && c6.same && c6.shown === c4.shown && walked < 1 + groups.length + labs.length - hidden.children.length + 1;
+  check(ok, 'labels at the cost of what moved: lifted and run on 72 labels in six groups, the pass shows exactly the labels in front of the eye, each where the perspective projection written out in closed form puts it to a twentieth of a pixel, on its own anchor, nearest on top; a frame in which nothing moved writes NOTHING (three.js’s own renderer rewrites every label every frame); a moved label rewrites only itself; a hidden group is not entered, its labels are hidden once and the others keep their places and their order; and with a globe on the stage exactly the names behind it are left out, and come back when it is gone',
+    `${c1.shown}/${labs.length} shown · worst offset ${c1.worst.toFixed(3)} px · anchors ${c1.anchor} · order ${c1.order ? 'nearest on top' : 'WRONG'} · writes: first frame ${w1}, still frame ${w2}, one label moved ${w3} (${moved} element) · group hidden: ${hid} hidden of ${hiddenLabs} shown, ${shifted} moved, ${ranks} re-ranked, order ${c4.order ? 'kept' : 'WRONG'}, ${walked} objects walked · behind the globe: ${behind} of ${covered}`); }
 
 { /* 3. the forced layouts and the boot-time Buddhabrot */
   const loc = fn('hccLocatorBox'), tm = fn('hccTmMeasure'), rl = fn('renderHierarchyLocator');
@@ -172,12 +178,12 @@ const DEG = Math.PI / 180, rng = (() => { let s = 437; return () => (s = (s * 16
 /* the atlas's own ephemeris and frames, lifted */
 const OBLIQ = 23.4392911 * DEG;
 const raDecDir = new Function('THREE', 'OBLIQ', 'DEG', fn('raDecDir') + ';return raDecDir;')(THREE, OBLIQ, DEG);
-const PLANET_POLES = new Function(lift('const PLANET_POLES=', 'const PLANET_POLE_Q=') + ';return PLANET_POLES;')();
-const EPH = new Function(`const DEG=Math.PI/180; ${lift('const PLANETS = [', '\nconst SUN = {')}\n${fn('keplerE')}\n${fn('planetEcl')}\nreturn {PLANETS, planetEcl};`)();
-const scenePos = (p, T) => { const e = EPH.planetEcl(p, T); return new THREE.Vector3(e.x, e.z, -e.y); };
+const SKY = createRequire(import.meta.url)('./lib/ephemeris.cjs').lift(['OB_POLE0', 'OB_SPIN', 'obBody', 'obPoleOf', 'obHelio', 'hccLag', 'ltpBack']);
+const EPH = new Function(`const DEG=Math.PI/180; ${lift('const PLANETS = [', '\nconst SUN = {')}\nreturn {PLANETS};`)();
+const scenePos = (p, T) => { const x = SKY.obHelio(EPH.PLANETS.indexOf(p), T); return new THREE.Vector3(x[0], x[2], -x[1]); };
 const jdOf = s => Date.parse(s) / 86400000 + 2440587.5;
-const SP = new Function('THREE', 'DEG', 'raDecDir', 'PLANET_POLES', lift('const HCC_PLANET_W=', '/* ── SATURN\'S RINGS, radius by radius') +
-  ';return {HCC_PLANET_W, HCC_PLANET_SHAPE, hccPlanetShape, hccPlanetGeometry, hccSurfaceRadius, hccPlanetSpinQ};')(THREE, DEG, raDecDir, PLANET_POLES);
+const SP = new Function('THREE', 'DEG', 'OB_SPIN', 'obBody', lift('const HCC_PLANET_W=', '/* ── SATURN\'S RINGS, radius by radius') +
+  ';return {HCC_PLANET_W, HCC_PLANET_SHAPE, hccPlanetShape, hccPlanetGeometry, hccSurfaceRadius, hccPlanetSpinQ};')(THREE, DEG, SKY.OB_SPIN, SKY.obBody);
 
 { /* 4. Saturn's rings in Saturn's equator */
   const sat = EPH.PLANETS.find(p => p.name === 'Saturn'), earth = EPH.PLANETS.find(p => p.name === 'Earth');
@@ -236,21 +242,23 @@ const RING = new Function('THREE', fn('hccSurfHash') + lift('const HCC_RING=', '
     `reciprocity ${recip.toExponential(1)} · thick lit ${thick.toExponential(1)} · unlit: thick ${unlitThick.toExponential(1)}, empty ${unlitThin.toExponential(1)}, peak ${peak.toFixed(4)} at τ = ${peakTau.toFixed(3)}, seam ${cont.toExponential(1)} · HG norm ${hgNorm.toFixed(4)} · dust/ice ${(dustFull / iceFull).toFixed(3)} at full phase, ${(dustBack / iceBack).toFixed(0)} at 170° · shadow: behind ${behind}, sunward ${sunward}, aside ${aside}, a beam the flattened pole lets through ${flatOnly}`); }
 
 { /* 7. the planets turn */
-  const W = SP.HCC_PLANET_W, iau = { Mercury: [329.5988, 6.1385108], Venus: [160.20, -1.4813688], Mars: [176.630, 350.89198226], Jupiter: [284.95, 870.5360000], Saturn: [38.90, 810.7939024], Uranus: [203.81, -501.1600928], Neptune: [249.978, 541.1397757] };
-  const consts = Object.keys(iau).every(k => W[k] && W[k][0] === iau[k][0] && W[k][1] === iau[k][1]) && !W.Earth;
-  let worstPole = 0, worstW = 0, worstEast = 0;
-  for (const name of Object.keys(iau)) for (const d of [-36525.3, -1000.7, 0, 0.37, 9876.5, 365250.25]) {
-    const q = new THREE.Quaternion(); SP.hccPlanetSpinQ(name, d, q); const [ra, dec] = PLANET_POLES[name], p = raDecDir(ra / 15, dec).normalize(), Q = raDecDir((ra + 90) / 15, 0).normalize(), E = new THREE.Vector3().crossVectors(p, Q);
+  const W = SP.HCC_PLANET_W, URA = 17.247864, iau = { Mercury: [329.5988, 6.1385108], Venus: [160.20, -1.4813688], Mars: [176.630, 350.89198226], Jupiter: [284.95, 870.5360000], Saturn: [38.90, 810.7939024], Uranus: [203.81 - 5089.25 * (8640 / URA - 501.1600928), -8640 / URA], Neptune: [249.978, 541.1397757] };
+  const consts = Object.keys(iau).every(k => W[k] && Math.abs(W[k][0] - iau[k][0]) < 1e-9 && Math.abs(W[k][1] - iau[k][1]) < 1e-9) && !W.Earth;
+  /* poles as the reports of the IAU give them: right ascension, declination, and what they change by in a century (Venus, for which they give nothing, by the turn that radar measured: Margot and others 2021) */
+  const pole = { Mercury: [281.0103, 61.4155, -.0328, -.0049], Venus: [272.73911, 67.151, -.08154, -.04739], Mars: [317.68143, 52.8865, -.1061, -.0609], Jupiter: [268.056595, 64.495303, -.006499, .002413], Saturn: [40.589, 83.537, -.036, -.004], Uranus: [257.311, -15.175, 0, 0], Neptune: [299.36, 43.46, 0, 0] };
+  let worstPole = 0, worstW = 0, worstEast = 0, atRest = 0;
+  for (const name of Object.keys(iau)) for (const d of [-36525.3, -1000.7, 0, 0.37, 9876.5, 36525.25]) {
+    const q = new THREE.Quaternion(); SP.hccPlanetSpinQ(name, d, q); const t = d + SKY.hccLag(d) / 86400, T = t / 36525, N = name === 'Neptune' ? (357.85 + 52.316 * T) * DEG : 0, [a0, d0, a1, d1] = pole[name], ra = a0 + a1 * T + (name === 'Neptune' ? .7 * Math.sin(N) : 0), dec = d0 + d1 * T - (name === 'Neptune' ? .51 * Math.cos(N) : 0), p = raDecDir(ra / 15, dec).normalize(), Q = raDecDir((ra + 90) / 15, 0).normalize(), E = new THREE.Vector3().crossVectors(p, Q);
     const y = new THREE.Vector3(0, 1, 0).applyQuaternion(q), m = new THREE.Vector3(-1, 0, 0).applyQuaternion(q), z = new THREE.Vector3(0, 0, 1).applyQuaternion(q);
-    worstPole = Math.max(worstPole, y.angleTo(p)); const Wm = Math.atan2(m.dot(E), m.dot(Q)) / DEG, Wd = (((iau[name][0] + iau[name][1] * d) % 360) + 360) % 360;
-    worstW = Math.max(worstW, Math.abs(((Wm - Wd + 540) % 360) - 180)); worstEast = Math.max(worstEast, z.angleTo(new THREE.Vector3().crossVectors(p, m))); }
+    worstPole = Math.max(worstPole, y.angleTo(p) / DEG); const Wm = Math.atan2(m.dot(E), m.dot(Q)) / DEG, /* two planets part from the rounded numbers of the reports: Mercury is locked, three turns in two rounds of the Sun, 6.138506839° a day (Stark and others 2015) and not 6.1385108; and the node of Venus, from which her W is counted, walks with her pole */ rate = name === 'Mercury' ? 6.138506839 : iau[name][1], walk = name === 'Venus' ? -pole.Venus[2] * T * Math.sin(dec * DEG) : 0, Wd = (((iau[name][0] + rate * t + walk - (name === 'Neptune' ? .48 * Math.sin(N) : 0)) % 360) + 360) % 360, off = Math.abs(((Wm - Wd + 540) % 360) - 180);
+    worstW = Math.max(worstW, off); if (d === 0) atRest = Math.max(atRest, off, y.angleTo(p) / DEG); worstEast = Math.max(worstEast, z.angleTo(new THREE.Vector3().crossVectors(y, m))); }
   /* the sense: the sub-solar east longitude of a prograde planet falls as the hours pass (the Sun moves west), of Venus rises */
   const subSolar = (name, d) => { const q = new THREE.Quaternion(); SP.hccPlanetSpinQ(name, d, q); const s = new THREE.Vector3(1, 0.1, 0.3).normalize().applyQuaternion(q.invert()); return Math.atan2(s.z, -s.x) / DEG; };
   const dJ = ((subSolar('Jupiter', 1 / 24) - subSolar('Jupiter', 0) + 540) % 360) - 180, dV = ((subSolar('Venus', 1) - subSolar('Venus', 0) + 540) % 360) - 180;
   const wired = /if\(!hccPlanetSpinQ\(o\.p\.name,eDaysB,o\.mesh\.quaternion\)\) o\.mesh\.quaternion\.copy\(PLANET_POLE_Q\[o\.p\.name\]\);/.test(src);
-  const ok = consts && worstPole < 1e-9 && worstW < 1e-7 && worstEast < 1e-9 && Math.abs(dJ + 870.536 / 24) < 0.01 && Math.abs(dV - 1.4813688) < 0.001 && wired;
-  check(ok, 'the planets turn: each by the IAU prime meridian W = W0 + Ẇd on the atlas clock (Jupiter’s System III, Venus backwards, Mars with the 2009 constants of the 2009 pole it stands on); the frame built from it has the pole on +Y, the faces’ longitude 0 on −X at exactly W east of the node of the equator on the ICRF equator, and east on +Z — over ±1000 years; an hour on Jupiter moves the sub-solar longitude 36.27° west, a day on Venus 1.48° east',
-    `IAU constants ${consts ? 'exact' : 'WRONG'} · pole ${worstPole.toExponential(1)} rad · W ${worstW.toExponential(1)}° · east ${worstEast.toExponential(1)} rad · Jupiter Δλ☉(1 h) ${dJ.toFixed(3)}° · Venus Δλ☉(1 d) +${dV.toFixed(4)}° · wired into the frame loop: ${wired}`); }
+  const ok = consts && atRest < .002 && worstPole < .01 && worstW < .005 && worstEast < 1e-7 && Math.abs(dJ + 870.536 / 24) < 0.01 && Math.abs(dV - 1.4813688) < 0.001 && wired;
+  check(ok, 'the planets turn: each by the IAU prime meridian W = W0 + Ẇd in uniform time (Jupiter’s System III, Venus backwards, Uranus with the period of its aurorae, 17.247864 hours); the frame built from it has the pole of the date on +Y, within a hundredth of a degree of the pole that the reports carry on over a hundred years each way, the faces’ longitude 0 on −X at W east of the node of the equator on the ICRF equator, and east on +Z; an hour on Jupiter moves the sub-solar longitude 36.27° west, a day on Venus 1.48° east',
+    `IAU constants ${consts ? 'exact' : 'WRONG'} · at J2000 within ${atRest.toFixed(4)}° · over ±100 years: pole ${worstPole.toFixed(4)}°, meridian ${worstW.toFixed(4)}° · east ${worstEast.toExponential(1)} rad · Jupiter Δλ☉(1 h) ${dJ.toFixed(3)}° · Venus Δλ☉(1 d) +${dV.toFixed(4)}° · wired into the frame loop: ${wired}`); }
 
 { /* 8. the giants are flattened */
   const S = SP.HCC_PLANET_SHAPE, radii = Object.fromEntries(EPH.PLANETS.map(p => [p.name, p.r]));

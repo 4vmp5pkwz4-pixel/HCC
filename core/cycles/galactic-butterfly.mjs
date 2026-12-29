@@ -5,8 +5,8 @@
 export const SCHEMA='hcc.galactic-butterfly/1';
 export const DEG=Math.PI/180;
 export const YEAR_DAYS=365.2422;
-export const PLANET_MIN_DAY=-73048.5; // 1800-01-01 00:00, relative to J2000 noon
-export const PLANET_MAX_DAY=18627.49999999; // before 2051-01-01
+export const PLANET_MIN_DAY=-4364000; // 9950 BC: as far as the atlas's planets are fitted to JPL's DE441
+export const PLANET_MAX_DAY=2903000; // AD 9950
 export const SOURCES=Object.freeze({
   symbolism:{title:'Ian Xel Lungold · modern Galactic Butterfly interpretation',url:'https://mayanmajix.com/gb250.html',kind:'primary cultural interpretation'},
   harmonic:{title:'Foundation for the Law of Time · 1987 Harmonic Convergence',url:'https://www.lawoftime.org/infobooth/hc24.html',kind:'movement’s own account'},

@@ -35,6 +35,7 @@ test('Maya calendar closure remains distinct from tropical and measured Venus pe
 });
 test('epoch limits refuse planetary extrapolation without breaking deep-time reference views', () => {
   assert.equal(b.planetaryEpochValid(0),true);
+  assert.equal(b.planetaryEpochValid(-2000*365.25),true);   /* v4.463: the planets are fitted to JPL's DE441 over twenty thousand years */
   assert.equal(b.planetaryEpochValid(-1e9),false);
   assert.equal(b.planetaryEpochValid(NaN),false);
   const s=b.epochSummary(-1e9);
@@ -61,6 +62,6 @@ test('synthetic solar butterfly migrates equatorward and never claims an observe
 
 test('out-of-range controls retain evidence and make unavailable planetary results explicit',()=>{
   const html=butterflyControlsHTML({lang:'en',day:-1e9,paused:true,rate:1,dateLabel:'deep time'});
-  assert.ok(html.includes('unavailable outside 1800–2050'));
+  assert.ok(html.includes('the dance of Venus is not drawn'));
   assert.ok(html.includes('https://maya.nmai.si.edu/'));
 });
