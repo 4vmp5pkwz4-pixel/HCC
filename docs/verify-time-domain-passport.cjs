@@ -21,7 +21,7 @@ ok('Time Passport names AtlasTime as one mutation authority without claiming one
 ok('Solar local time is explicitly J2000 ephemeris/display time',
   /'ephemeris-coordinate','ephem J2000','EPHEMERIS · J2000'/.test(src)
   && /This coordinate is not a universal physical clock/.test(src)
-  && /JPL approximation marked 1800–2050/.test(src));
+  && /fitted to JPL DE441 9950 BC – AD 9950; own integration to ±20 million years/.test(src));
 
 ok('nonlocal Solar galactic motion is labelled display phase rather than rigid-body evolution',
   /'shared-display-phase','display J2000'/.test(src)

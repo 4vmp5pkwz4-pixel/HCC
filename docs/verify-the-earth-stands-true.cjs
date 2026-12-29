@@ -6,8 +6,9 @@
  * still looks right, so this file reads index.html and COMPUTES:
  *   1. the map is on the globe the right way round: for every vertex of a three.js
  *      sphere, the longitude the shifted texture shows there is the longitude the
- *      atlas reads for that direction (Greenwich on local −Z, where the IAU angle W
- *      puts the prime meridian; east towards −X)
+ *      atlas reads for that direction (Greenwich on local −Z, east towards −X); and the
+ *      globe is turned so that Greenwich stands where the sidereal time of the IAU (2006),
+ *      reckoned here a second time, puts it, from 3000 BC to AD 3000 (since v4.463)
  *   2. the maps come from one pinned package version, loaded only on demand, with a
  *      plain sphere kept as the fallback
  *   3. the World Magnetic Model port reproduces the official WMM2025 test value
@@ -53,8 +54,17 @@ const mapCheck = s => {
 const M = mapCheck(SRC);
 ok('the map is on the globe the right way round: the texture shows at every vertex the longitude the atlas reads there', M.ok,
   `shift u${M.shift} · worst ${M.worst.toExponential(1)}° over 2 015 vertices · Greenwich on local −Z, east on −X`);
-ok('and that is where the IAU angle W puts the prime meridian: the mesh turns by W = 190.147° + 360.9856235°·d about the pole',
-  /\(\(\(o\.p\.spinW0\+o\.p\.spinRateDegDay\*eDaysB\)%360\+360\)%360\)\*DEG/.test(SRC) && /spinW0:190\.147/.test(SRC) && /spinRateDegDay:360\.9856235/.test(SRC));
+/* the mesh is tipped from the pole of the ecliptic to the pole of date by the least turn and then turned about it by obEarthTurn. Greenwich is local −Z. The equinox of date
+   is where the equator crosses the ecliptic of date; both poles are taken from the series of Vondrák and others (2011), the turning from the Earth Rotation Angle (IAU 2000)
+   and the precession of Capitaine and others (2003), written out here */
+const SKY=require('./lib/ephemeris.cjs').lift(['obEarthTurn','obGlobe','obSidereal','ltpEqu','ltpEcl','ltpBack','hccLag','obConeStep','obCone']);
+const cr=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]], dt=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2], un=a=>{ const n=Math.hypot(...a); return a.map(x=>x/n); };
+const gmst=e=>{ const T=(e+SKY.hccLag(e)/86400)/36525, day=e-Math.floor(e), era=360*((.779057273264+.00273781191135448*e+day)%1), P=[.014506,4612.156534,1.3915817,-.00000044,-.000029956,-.0000000368].reduceRight((s,c)=>s*T+c,0)/3600; return (((era+P)%360)+360)%360; };
+const greenwich=(X,e)=>{ const y=e/365.25, pole=un(X.ltpEqu(2000+y)), node=un(cr(pole,X.ltpEcl(2000+y))), east=cr(pole,node); /* the mesh, by hand */ const p=(v=>{ const c=Math.cos(84381.406*DEG/3600), s=Math.sin(84381.406*DEG/3600); return [v[0],c*v[1]+s*v[2],-s*v[1]+c*v[2]]; })(pole), W=X.obEarthTurn(e)*DEG, loc=[-Math.sin(W),0,-Math.cos(W)], Y=[p[0],p[2],-p[1]], ax=[Y[2],0,-Y[0]], q=1+Y[1], tip=v=>{ const a=cr(ax,v), b=cr(ax,a); return v.map((x,i)=>x+a[i]+b[i]/q); }, g=tip(loc), G=X.ltpBack([g[0],-g[2],g[1]]); return ((Math.atan2(dt(G,east),dt(G,node))/DEG)%360+360)%360; };
+const off=(X,e)=>Math.abs(((greenwich(X,e)-gmst(e)+540)%360)-180), EP=[0,.25,9854.5,-9000.3,36525,-36525], FAR=[-1826211,-730487,-365243,365243.1];
+const nowOff=Math.max(...EP.map(e=>off(SKY,e))), farOff=Math.max(...FAR.map(e=>off(SKY,e)));
+ok('and that is where Greenwich stands among the stars: the mesh, turned as the page turns it, has its prime meridian at the sidereal time of the IAU to a ten-thousandth of a degree in our centuries and to a few thousandths from 3000 BC to AD 3000',
+  nowOff<1e-4 && farOff<.006 && /new THREE\.Quaternion\(\)\.setFromAxisAngle\(new THREE\.Vector3\(0,1,0\),obEarthTurn\(eDaysB\)\*DEG\)/.test(SRC), `1900…2100: ${nowOff.toExponential(1)}° · 3000 BC … AD 3000: ${farOff.toFixed(4)}°`);
 
 /* 2 · the maps */
 const base = (SRC.match(/const HCC_EARTH_TEX_BASE='([^']+)';/) || [])[1] || '';
@@ -113,6 +123,8 @@ ok('on a phone the standing banner stands on the clock band, compact, and the ro
 
 /* 7 · mutations */
 ok('MUTATION — the texture left unshifted (Greenwich on +X, 90° wrong) is caught', !mapCheck(SRC.replace('uv.setX(i,uv.getX(i)-0.25);', 'uv.setX(i,uv.getX(i)+0);')).ok);
+{ const M2=require('./lib/ephemeris.cjs').lift(['obEarthTurn','obGlobe','ltpEqu','ltpEcl','ltpBack','hccLag'],{change:s=>s.replace('const obEarthTurn=e=>obEra(e)+obCone(e/36525)-90;','const obEarthTurn=e=>obEra(e)-90;')});
+  ok('MUTATION — the turn that the cone of precession leaves behind left out of the globe is caught: 0.12° a century', off(M2,36525)>.1, `${off(M2,36525).toFixed(3)}° after a hundred years`); }
 ok('MUTATION — the declination applied with the wrong sign is caught', !decl(SRC.replace('if(mag) a-=decl;', 'if(mag) a+=decl;')));
 ok('MUTATION — the radius put in place of the geodetic vertical is caught',
   !geo(SRC.replace('const up=hccEarthLocalDir(L.geo.lat,L.geo.lon).applyQuaternion(q).normalize();', 'const up=pos.clone().normalize();')));
