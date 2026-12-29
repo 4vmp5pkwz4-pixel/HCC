@@ -64,7 +64,7 @@ const greenwich=(X,e)=>{ const y=e/365.25, pole=un(X.ltpEqu(2000+y)), node=un(cr
 const off=(X,e)=>Math.abs(((greenwich(X,e)-gmst(e)+540)%360)-180), EP=[0,.25,9854.5,-9000.3,36525,-36525], FAR=[-1826211,-730487,-365243,365243.1];
 const nowOff=Math.max(...EP.map(e=>off(SKY,e))), farOff=Math.max(...FAR.map(e=>off(SKY,e)));
 ok('and that is where Greenwich stands among the stars: the mesh, turned as the page turns it, has its prime meridian at the sidereal time of the IAU to a ten-thousandth of a degree in our centuries and to a few thousandths from 3000 BC to AD 3000',
-  nowOff<1e-4 && farOff<.006 && /new THREE\.Quaternion\(\)\.setFromAxisAngle\(new THREE\.Vector3\(0,1,0\),obEarthTurn\(eDaysB\)\*DEG\)/.test(SRC), `1900…2100: ${nowOff.toExponential(1)}° · 3000 BC … AD 3000: ${farOff.toFixed(4)}°`);
+  nowOff<1e-4 && farOff<.006 && /new THREE\.Quaternion\(\)\.setFromAxisAngle\(new THREE\.Vector3\(0,1,0\),obEarthTurn\(eDaysB\+hxHour\(oi,locked\?eDaysB:undefined\)\)\*DEG\)/.test(SRC), `1900…2100: ${nowOff.toExponential(1)}° · 3000 BC … AD 3000: ${farOff.toFixed(4)}°`);
 
 /* 2 · the maps */
 const base = (SRC.match(/const HCC_EARTH_TEX_BASE='([^']+)';/) || [])[1] || '';

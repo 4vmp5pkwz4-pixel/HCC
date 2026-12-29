@@ -28,7 +28,7 @@ const slice = (a, b) => { const i = SRC.indexOf(a), j = SRC.indexOf(b, i); if (i
     const P = { visible: true, parent: null, userData: { kep: { el: f.KEP_EL.get(key), t: null } }, geometry: { attributes: { position: { array: new Float32Array(3) }, aTheta: { array: new Float32Array(1) } } } };
     const at = t => { state.epochDays = t; P.userData.kep.t = null; f.kepSwarmTick(P); return Array.from(P.geometry.attributes.position.array); };
     const per = 2 * Math.PI * a * Math.sqrt(a) / 0.01720209895, p0 = at(0), p1 = at(per), ph = at(per / 2), pf = at(1e13 * 365.25), rf = Math.hypot(...pf);
-    const d0 = Math.hypot(p0[0] - x0, p0[1] - z0, p0[2] - y0), d1 = Math.hypot(p1[0] - p0[0], p1[1] - p0[1], p1[2] - p0[2]), dh = Math.hypot(ph[0] - p0[0], ph[1] - p0[1], ph[2] - p0[2]);
+    const d0 = Math.hypot(p0[0] - x0, p0[1] - z0, p0[2] + y0), d1 = Math.hypot(p1[0] - p0[0], p1[1] - p0[1], p1[2] - p0[2]), dh = Math.hypot(ph[0] - p0[0], ph[1] - p0[1], ph[2] - p0[2]);
     ok('the belts ride Kepler ellipses: the J2000 place is reproduced, one period later the body is back, half a period later it is across its orbit, and at 10¹³ years the radius is still inside [a(1−e), a(1+e)]',
       d0 < 1e-5 && d1 < 1e-4 && dh > 3 && rf >= a * (1 - e) - 1e-5 && rf <= a * (1 + e) + 1e-5, `J2000 ${d0.toExponential(1)} AU · one period ${d1.toExponential(1)} AU · half ${dh.toFixed(3)} AU · r(10¹³ yr) ${rf.toFixed(4)} AU`); }
   /* 2 */

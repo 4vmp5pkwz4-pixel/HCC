@@ -219,7 +219,7 @@ const RING = new Function('THREE', fn('hccSurfHash') + lift('const HCC_RING=', '
   const ringFn = fn('hccSaturnRings');
   const pins = ['float lambertPhase(float al){ return (sin(al)+(PI-al)*cos(al))/PI; }', 'float hgPhase(float cosTh,float g){ float gg=g*g; return (1.0-gg)/pow(max(1.0+gg-2.0*g*cosTh,1e-4),1.5); }',
     'Pf*muS/(muS+muV)*(1.0-exp(-tau*(1.0/muS+1.0/muV)))', 'Pf*muS*(abs(muS-muV)>1e-3?(exp(-tau/muS)-exp(-tau/muV))/(muS-muV):tau/(muS*muS)*exp(-tau/muS))',
-    'pr.a*0.15*hgPhase(-cos(al),0.7)', 'a=1.0-exp(-tau/muV)', 'gl_FragColor=vec4(col*I*uGain/max(a,1e-4), a);'].every(p => ringFn.includes(p));
+    'pr.a*0.15*hgPhase(-cos(al),0.7)', 'a=1.0-exp(-tau/muV)', 'gl_FragColor=vec4(col*uLamp*I*uGain/max(a,1e-4), a*uShow);'].every(p => ringFn.includes(p));
   const lit = (P, tau, s, v) => P * s / (s + v) * (1 - Math.exp(-tau * (1 / s + 1 / v)));
   const unlit = (P, tau, s, v) => P * s * (Math.abs(s - v) > 1e-3 ? (Math.exp(-tau / s) - Math.exp(-tau / v)) / (s - v) : tau / (s * s) * Math.exp(-tau / s));
   const lam = a => (Math.sin(a) + (Math.PI - a) * Math.cos(a)) / Math.PI, hg = (c, g) => (1 - g * g) / Math.pow(1 + g * g - 2 * g * c, 1.5);
@@ -255,7 +255,7 @@ const RING = new Function('THREE', fn('hccSurfHash') + lift('const HCC_RING=', '
   /* the sense: the sub-solar east longitude of a prograde planet falls as the hours pass (the Sun moves west), of Venus rises */
   const subSolar = (name, d) => { const q = new THREE.Quaternion(); SP.hccPlanetSpinQ(name, d, q); const s = new THREE.Vector3(1, 0.1, 0.3).normalize().applyQuaternion(q.invert()); return Math.atan2(s.z, -s.x) / DEG; };
   const dJ = ((subSolar('Jupiter', 1 / 24) - subSolar('Jupiter', 0) + 540) % 360) - 180, dV = ((subSolar('Venus', 1) - subSolar('Venus', 0) + 540) % 360) - 180;
-  const wired = /if\(!hccPlanetSpinQ\(o\.p\.name,eDaysB,o\.mesh\.quaternion\)\) o\.mesh\.quaternion\.copy\(PLANET_POLE_Q\[o\.p\.name\]\);/.test(src);
+  const wired = /if\(!hccPlanetSpinQ\(o\.p\.name,eDaysB\+hxHour\(oi,locked\?eDaysB:undefined\),o\.mesh\.quaternion\)\) o\.mesh\.quaternion\.copy\(PLANET_POLE_Q\[o\.p\.name\]\);/.test(src);
   const ok = consts && atRest < .002 && worstPole < .01 && worstW < .005 && worstEast < 1e-7 && Math.abs(dJ + 870.536 / 24) < 0.01 && Math.abs(dV - 1.4813688) < 0.001 && wired;
   check(ok, 'the planets turn: each by the IAU prime meridian W = W0 + Ẇd in uniform time (Jupiter’s System III, Venus backwards, Uranus with the period of its aurorae, 17.247864 hours); the frame built from it has the pole of the date on +Y, within a hundredth of a degree of the pole that the reports carry on over a hundred years each way, the faces’ longitude 0 on −X at W east of the node of the equator on the ICRF equator, and east on +Z; an hour on Jupiter moves the sub-solar longitude 36.27° west, a day on Venus 1.48° east',
     `IAU constants ${consts ? 'exact' : 'WRONG'} · at J2000 within ${atRest.toFixed(4)}° · over ±100 years: pole ${worstPole.toFixed(4)}°, meridian ${worstW.toFixed(4)}° · east ${worstEast.toExponential(1)} rad · Jupiter Δλ☉(1 h) ${dJ.toFixed(3)}° · Venus Δλ☉(1 d) +${dV.toFixed(4)}° · wired into the frame loop: ${wired}`); }
